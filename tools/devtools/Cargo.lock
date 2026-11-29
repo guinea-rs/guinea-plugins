@@ -2298,7 +2298,7 @@ dependencies = [
 [[package]]
 name = "guinea"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "guinea-app",
  "guinea-core",
@@ -2311,7 +2311,7 @@ dependencies = [
 [[package]]
 name = "guinea-app"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "guinea-core",
@@ -2325,7 +2325,7 @@ dependencies = [
 [[package]]
 name = "guinea-core"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -2407,7 +2407,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "tracing",
- "windows-sys 0.101.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2448,7 +2448,7 @@ dependencies = [
 [[package]]
 name = "guinea-eframe"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "eframe",
@@ -2463,7 +2463,7 @@ dependencies = [
 [[package]]
 name = "guinea-macros"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -2475,12 +2475,12 @@ dependencies = [
 [[package]]
 name = "guinea-mark"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 
 [[package]]
 name = "guinea-meta"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 
 [[package]]
 name = "guinea-plugin-single-instance"
@@ -2504,7 +2504,7 @@ dependencies = [
 [[package]]
 name = "guinea-router"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "guinea-app",
@@ -2516,7 +2516,7 @@ dependencies = [
 [[package]]
 name = "guinea-trace"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "libc",
  "pin-project-lite",
@@ -2536,8 +2536,8 @@ dependencies = [
  "ogurpchik",
  "tracing",
  "uniproc-etw",
- "windows-core 0.101.0",
- "windows-numerics 0.101.0",
+ "windows-core 0.100.0",
+ "windows-numerics 0.100.0",
 ]
 
 [[package]]
@@ -5956,18 +5956,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-core"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-implement 0.101.0",
- "windows-interface 0.101.0",
- "windows-link 0.101.0",
- "windows-result 0.101.0",
- "windows-strings 0.101.0",
-]
-
-[[package]]
 name = "windows-future"
 version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6001,16 +5989,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-implement"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "windows-interface"
 version = "0.59.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6033,16 +6011,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-interface"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6053,11 +6021,6 @@ name = "windows-link"
 version = "0.100.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
-
-[[package]]
-name = "windows-link"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
 
 [[package]]
 name = "windows-numerics"
@@ -6071,10 +6034,11 @@ dependencies = [
 
 [[package]]
 name = "windows-numerics"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9c5500bf6a9098f27922953422ae7324cdd330c868e945801593455a6832701"
 dependencies = [
- "windows-core 0.101.0",
+ "windows-core 0.100.0",
 ]
 
 [[package]]
@@ -6096,14 +6060,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-result"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-link 0.101.0",
-]
-
-[[package]]
 name = "windows-strings"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6119,14 +6075,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a70b590c684f1d2854f74999896f7c0558f1bdde62f599088599e20ea1d2f60"
 dependencies = [
  "windows-link 0.100.0",
-]
-
-[[package]]
-name = "windows-strings"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -6163,14 +6111,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
  "windows-link 0.2.1",
-]
-
-[[package]]
-name = "windows-sys"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-link 0.101.0",
 ]
 
 [[package]]

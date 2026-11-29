@@ -5,6 +5,6 @@ edition = "2024"
 publish = false
 [workspace]
 [dependencies]
-windows-bindgen = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
+windows-bindgen = { version = "0.100.0" }
 [profile.dev]
 debug = 0

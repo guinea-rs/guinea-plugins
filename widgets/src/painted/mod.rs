@@ -121,9 +121,7 @@ impl<P: Paint> Shared<P> {
         {
             return;
         }
-        // CompositionTarget invokes Rendering on this UI thread. SendWrapper
-        // preserves that runtime check while satisfying the agile delegate bound.
-        let weak = send_wrapper::SendWrapper::new(Rc::downgrade(self));
+        let weak = Rc::downgrade(self);
         match frame_bindings::CompositionTarget::Rendering(move |_, _| {
             if let Some(shared) = weak.upgrade() {
                 if shared.mounted.get()

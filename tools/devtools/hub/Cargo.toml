@@ -24,7 +24,7 @@ tracing = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 guinea-xaml-tap = { path = "../xaml-tap" }
-windows-sys = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896", features = [
+windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_Performance",

@@ -47,39 +47,36 @@ pub const DLL: &str = "guinea_xaml_tap.dll";
 struct Tap;
 
 impl IObjectWithSite_Impl for Tap_Impl {
-    fn SetSite(&self, site: Ref<IUnknown>) -> HRESULT {
-        (|| -> windows_core::Result<()> {
-            let Some(site) = site.as_ref() else {
-                return Ok(());
-            };
-            let diagnostics: IXamlDiagnostics = site.cast()?;
+    fn SetSite(&self, site: Ref<IUnknown>) -> windows_core::Result<()> {
+        let Some(site) = site.as_ref() else {
+            return Ok(());
+        };
+        let diagnostics: IXamlDiagnostics = site.cast()?;
 
-            ui::install();
-            inspect::install(diagnostics.clone())?;
+        ui::install();
+        inspect::install(diagnostics.clone())?;
 
-            let service: IVisualTreeService = diagnostics.cast()?;
-            let raw = service.into_raw() as usize;
+        let service: IVisualTreeService = diagnostics.cast()?;
+        let raw = service.into_raw() as usize;
 
-            std::thread::Builder::new()
-                .name("guinea-xaml-tap-advise".into())
-                .spawn(move || {
-                    let service = unsafe { IVisualTreeService::from_raw(raw as *mut c_void) };
-                    let watcher: IVisualTreeServiceCallback = tree::Watcher.into();
+        std::thread::Builder::new()
+            .name("guinea-xaml-tap-advise".into())
+            .spawn(move || {
+                let service = unsafe { IVisualTreeService::from_raw(raw as *mut c_void) };
+                let watcher: IVisualTreeServiceCallback = tree::Watcher.into();
 
-                    let advised = unsafe { service.AdviseVisualTreeChange(watcher.as_raw()) };
-                    if let Err(error) = advised.ok() {
-                        tracing::warn!(%error, "the xaml tree cannot be watched");
-                        return;
-                    }
+                let advised = unsafe { service.AdviseVisualTreeChange(watcher.as_raw()) };
+                if let Err(error) = advised.ok() {
+                    tracing::warn!(%error, "the xaml tree cannot be watched");
+                    return;
+                }
 
-                    std::mem::forget(watcher);
-                    link::spawn();
-                })
-                .map_err(|_| windows_core::Error::from_hresult(HRESULT(0x8000_4005_u32 as i32)))?;
+                std::mem::forget(watcher);
+                link::spawn();
+            })
+            .map_err(|_| windows_core::Error::from_hresult(HRESULT(0x8000_4005_u32 as i32)))?;
 
-            Ok(())
-        })()
-        .into()
+        Ok(())
     }
 
     fn GetSite(&self, _riid: *const GUID, _site: *mut *mut c_void) -> windows_core::Result<()> {
@@ -101,8 +98,8 @@ impl IClassFactory_Impl for Factory_Impl {
         unsafe { tap.query(riid, object).ok() }
     }
 
-    fn LockServer(&self, _lock: windows_core::BOOL) -> HRESULT {
-        HRESULT(0)
+    fn LockServer(&self, _lock: windows_core::BOOL) -> windows_core::Result<()> {
+        Ok(())
     }
 }
 

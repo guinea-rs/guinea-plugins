@@ -16,8 +16,8 @@ ogurpchik = { git = "https://github.com/uniproc-dev/oguRPChik", tag = "v0.7.2" }
 capnp = "0.27"
 compio = { version = "0.18.0", features = ["runtime", "time"] }
 tracing = "0.1"
-windows-core = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
-windows-numerics = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
+windows-core = { version = "0.100.0" }
+windows-numerics = { version = "0.100.0" }
 
 [target.'cfg(windows)'.dependencies]
 uniproc-etw = { git = "https://github.com/uniproc-dev/uniproc-etw", tag = "v0.1.0" }

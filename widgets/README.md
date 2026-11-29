@@ -29,7 +29,7 @@ scatter.publish(Rc::clone(&self.points), ScatterOptions { x: (from, to), ..Scatt
 
 | Feature | |
 |---|---|
-| `winui` (default) | The WinUI views, on the pinned official `windows-reactor` and `windows-canvas` git revision |
+| `winui` (default) | The WinUI views, on `windows-reactor-pre` 0.108.0 and `windows-canvas-pre` 0.108.0 |
 
 Without it, what is left is what needs no backend: sort state and ring
 series. The charts' geometry needs it for now: a `Series` carries a Direct2D

@@ -1,35 +1,33 @@
 pub type D2D1_ANTIALIAS_MODE = i32;
 pub const D2D1_ANTIALIAS_MODE_PER_PRIMITIVE: D2D1_ANTIALIAS_MODE = 0;
-pub type D2D1_LAYER_OPTIONS1 = i32;
+pub type D2D1_LAYER_OPTIONS1 = u32;
 pub const D2D1_LAYER_OPTIONS1_NONE: D2D1_LAYER_OPTIONS1 = 0;
 #[repr(C)]
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct D2D1_LAYER_PARAMETERS1 {
-    pub contentBounds: D2D1_RECT_F,
+    pub contentBounds: D2D_RECT_F,
     pub geometricMask: core::mem::ManuallyDrop<Option<ID2D1Geometry>>,
     pub maskAntialiasMode: D2D1_ANTIALIAS_MODE,
     pub maskTransform: windows_numerics::Matrix3x2,
-    pub opacity: FLOAT,
+    pub opacity: f32,
     pub opacityBrush: core::mem::ManuallyDrop<Option<ID2D1Brush>>,
     pub layerOptions: D2D1_LAYER_OPTIONS1,
 }
-pub type D2D1_RECT_F = D2D_RECT_F;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D2D1_ROUNDED_RECT {
-    pub rect: D2D1_RECT_F,
-    pub radiusX: FLOAT,
-    pub radiusY: FLOAT,
+    pub rect: D2D_RECT_F,
+    pub radiusX: f32,
+    pub radiusY: f32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct D2D_RECT_F {
-    pub left: FLOAT,
-    pub top: FLOAT,
-    pub right: FLOAT,
-    pub bottom: FLOAT,
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
 }
-pub type FLOAT = f32;
 windows_core::imp::define_interface!(
     ID2D1Brush,
     ID2D1Brush_Vtbl,
@@ -144,7 +142,7 @@ impl ID2D1Factory {
                 roundedrectangle,
                 &mut result__,
             )
-            .and_then(|| windows_core::imp::from_abi(result__))
+            .and_then(|| windows_core::imp::Type::from_abi(result__))
         }
     }
 }
@@ -237,7 +235,7 @@ impl ID2D1RenderTarget {
             (windows_core::Interface::vtable(self).PopLayer)(windows_core::Interface::as_raw(self));
         }
     }
-    pub unsafe fn SetDpi(&self, dpix: FLOAT, dpiy: FLOAT) {
+    pub unsafe fn SetDpi(&self, dpix: f32, dpiy: f32) {
         unsafe {
             (windows_core::Interface::vtable(self).SetDpi)(
                 windows_core::Interface::as_raw(self),
@@ -297,7 +295,7 @@ pub struct ID2D1RenderTarget_Vtbl {
     BeginDraw: usize,
     EndDraw: usize,
     GetPixelFormat: usize,
-    pub SetDpi: unsafe extern "system" fn(*mut core::ffi::c_void, FLOAT, FLOAT),
+    pub SetDpi: unsafe extern "system" fn(*mut core::ffi::c_void, f32, f32),
     GetDpi: usize,
     GetSize: usize,
     GetPixelSize: usize,
@@ -312,12 +310,14 @@ windows_core::imp::define_interface!(
 );
 windows_core::imp::interface_hierarchy!(ID2D1Resource, windows_core::IUnknown);
 impl ID2D1Resource {
-    pub unsafe fn GetFactory(&self, factory: *mut Option<ID2D1Factory>) {
+    pub unsafe fn GetFactory(&self) -> windows_core::Result<ID2D1Factory> {
         unsafe {
+            let mut result__ = core::mem::zeroed();
             (windows_core::Interface::vtable(self).GetFactory)(
                 windows_core::Interface::as_raw(self),
-                factory as _,
+                &mut result__,
             );
+            windows_core::imp::Type::from_abi(result__)
         }
     }
 }

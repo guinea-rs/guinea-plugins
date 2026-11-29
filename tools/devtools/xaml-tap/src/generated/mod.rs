@@ -3,8 +3,8 @@
 //! Nothing here is edited to read better - it is regenerated. `bindings.rs`
 //! is `windows-bindgen` over `bindings.txt`, which is the list of what the
 //! tap actually calls. Run `tools/bindings-gen` with the pinned upstream
-//! reactor-metadata/winmd directory; it requests the COM implementation traits
-//! explicitly along with the minimal flat bindings. `diag.rs` is
+//! reactor-metadata/winmd directory and windows-bindgen 0.100.0, using
+//! minimal flat bindings. `diag.rs` is
 //! transcribed by hand from `xamlom.h` and
 //! WinUI's `XamlOM.WinUI.idl`, because no metadata carries the XAML
 //! diagnostics interfaces; it is generated in the sense that matters, which

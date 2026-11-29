@@ -63,7 +63,7 @@ pub fn install() {
             HWND_MESSAGE,
             std::ptr::null_mut(),
             instance,
-            std::ptr::null_mut(),
+            std::ptr::null(),
         )
     };
 

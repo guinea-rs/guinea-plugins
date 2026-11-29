@@ -1074,7 +1074,7 @@ dependencies = [
 [[package]]
 name = "guinea"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "guinea-app",
  "guinea-core",
@@ -1087,7 +1087,7 @@ dependencies = [
 [[package]]
 name = "guinea-app"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "guinea-core",
@@ -1102,7 +1102,7 @@ dependencies = [
 [[package]]
 name = "guinea-core"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -1139,7 +1139,7 @@ dependencies = [
 [[package]]
 name = "guinea-macros"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -1151,12 +1151,12 @@ dependencies = [
 [[package]]
 name = "guinea-mark"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 
 [[package]]
 name = "guinea-meta"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 
 [[package]]
 name = "guinea-plugin-devtools"
@@ -1174,7 +1174,7 @@ dependencies = [
  "puffin_http",
  "tokio",
  "tracing",
- "windows-link 0.101.0",
+ "windows-link 0.100.0",
 ]
 
 [[package]]
@@ -1189,7 +1189,7 @@ dependencies = [
  "tempfile",
  "tracing",
  "unic-langid",
- "windows-reactor",
+ "windows-reactor-pre",
 ]
 
 [[package]]
@@ -1242,7 +1242,7 @@ dependencies = [
 [[package]]
 name = "guinea-router"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "guinea-app",
@@ -1254,7 +1254,7 @@ dependencies = [
 [[package]]
 name = "guinea-trace"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "libc",
  "pin-project-lite",
@@ -1272,20 +1272,18 @@ dependencies = [
  "guinea",
  "guinea-mark",
  "kurbo",
- "send_wrapper",
  "tracing",
  "windows-bindgen",
- "windows-canvas",
- "windows-core 0.101.0",
+ "windows-canvas-pre",
+ "windows-core",
  "windows-numerics",
- "windows-reactor",
- "windows-text",
+ "windows-reactor-pre",
 ]
 
 [[package]]
 name = "guinea-winui"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=bb619b7b442b818b7ed7b7f4c960b4afb77f9410#bb619b7b442b818b7ed7b7f4c960b4afb77f9410"
 dependencies = [
  "anyhow",
  "guinea-app",
@@ -1293,8 +1291,8 @@ dependencies = [
  "guinea-macros",
  "guinea-router",
  "tracing",
- "windows-core 0.101.0",
- "windows-reactor",
+ "windows-core",
+ "windows-reactor-pre",
  "windows-sys 0.61.2",
 ]
 
@@ -1813,7 +1811,7 @@ dependencies = [
  "uuid",
  "widestring",
  "winapi",
- "windows-core 0.100.0",
+ "windows-core",
  "winreg",
 ]
 
@@ -2178,12 +2176,6 @@ name = "semver"
 version = "1.0.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
-
-[[package]]
-name = "send_wrapper"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cd0b0ec5f1c1ca621c432a25813d8d60c88abe6d3e08a3eb9cf37d97a0fe3d73"
 
 [[package]]
 name = "serde"
@@ -2813,8 +2805,9 @@ checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 
 [[package]]
 name = "windows-bindgen"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6bb7c22ca81c6dc1554fd328c12697b4b0ad5c45081df2c3c9a3f89cc467da2"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2823,34 +2816,23 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-canvas"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+name = "windows-canvas-pre"
+version = "0.108.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e9b21920b138917a695365d579da10b9452efc4d12c247abd57825c78a685da2"
 dependencies = [
- "windows-composition",
- "windows-core 0.101.0",
+ "windows-core",
  "windows-numerics",
- "windows-reactor",
- "windows-text",
+ "windows-reactor-pre",
 ]
 
 [[package]]
 name = "windows-collections"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e884f6b14b3c101363efab151e89271b4da599d1e29d945023f92656b23020c2"
 dependencies = [
- "windows-core 0.101.0",
-]
-
-[[package]]
-name = "windows-composition"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-collections",
- "windows-core 0.101.0",
- "windows-numerics",
- "windows-time",
+ "windows-core",
 ]
 
 [[package]]
@@ -2859,37 +2841,28 @@ version = "0.100.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "803590c6856f51d15fa2e9fabe4f4703122c8737f72ef2741b4ac09d4c2192f5"
 dependencies = [
- "windows-implement 0.100.0",
- "windows-interface 0.100.0",
+ "windows-implement",
+ "windows-interface",
  "windows-link 0.100.0",
  "windows-result 0.100.0",
- "windows-strings 0.100.0",
-]
-
-[[package]]
-name = "windows-core"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-implement 0.101.0",
- "windows-interface 0.101.0",
- "windows-link 0.101.0",
- "windows-result 0.101.0",
- "windows-strings 0.101.0",
+ "windows-strings",
 ]
 
 [[package]]
 name = "windows-default"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d4882bb065b03115aa8891d44d076bbe843d286d8bfd0b55caaa4b049141a712"
 
 [[package]]
 name = "windows-future"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a74555161b6c58612bbe052b9964c9c069326c487d24b8f7e77d5a8e83fb81c8"
 dependencies = [
- "windows-core 0.101.0",
- "windows-link 0.101.0",
+ "windows-core",
+ "windows-link 0.100.0",
+ "windows-threading",
 ]
 
 [[package]]
@@ -2904,30 +2877,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-implement"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "windows-interface"
 version = "0.100.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b3f7005c3b757b9b82c2f40c0e71094ff1080adddaf3e8b6ce99b545d3c48796"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "windows-interface"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -2953,43 +2906,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415"
 
 [[package]]
-name = "windows-link"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-
-[[package]]
 name = "windows-metadata"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1d3a758dc1da4ae61aa7f93afbb505d564c72dd6431e513ed581377857896a72"
 
 [[package]]
 name = "windows-numerics"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9c5500bf6a9098f27922953422ae7324cdd330c868e945801593455a6832701"
 dependencies = [
- "windows-core 0.101.0",
+ "windows-core",
 ]
 
 [[package]]
-name = "windows-reactor"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+name = "windows-reactor-pre"
+version = "0.108.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6dd266e24b044a3192828273499997f2b55fa5f44e1d6d9503acef4633a96f10"
 dependencies = [
  "windows-collections",
- "windows-core 0.101.0",
+ "windows-core",
  "windows-future",
  "windows-reference",
  "windows-threading",
  "windows-time",
- "windows-window",
+ "windows-window-pre",
 ]
 
 [[package]]
 name = "windows-reference"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bdfaf342eb9cfa3b519410caa05f8ebd3b20b7e077cdf80d013a5bca4f1b194b"
 dependencies = [
- "windows-core 0.101.0",
+ "windows-core",
  "windows-time",
 ]
 
@@ -3012,28 +2964,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-result"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-link 0.101.0",
-]
-
-[[package]]
 name = "windows-strings"
 version = "0.100.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a70b590c684f1d2854f74999896f7c0558f1bdde62f599088599e20ea1d2f60"
 dependencies = [
  "windows-link 0.100.0",
-]
-
-[[package]]
-name = "windows-strings"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-link 0.101.0",
 ]
 
 [[package]]
@@ -3071,36 +3007,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "windows-text"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
-dependencies = [
- "windows-core 0.101.0",
- "windows-numerics",
-]
-
-[[package]]
 name = "windows-threading"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cff005f1c94bffb9b073230837d3448d0e0ba3cf11c34b6f1f7d4c3875eded09"
 dependencies = [
- "windows-link 0.101.0",
+ "windows-link 0.100.0",
 ]
 
 [[package]]
 name = "windows-time"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+version = "0.100.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "de136aac4d76b9ea94b2589774be8bcd91b31b2dd7dae54abdd63335590095e4"
 dependencies = [
- "windows-core 0.101.0",
+ "windows-core",
 ]
 
 [[package]]
-name = "windows-window"
-version = "0.101.0"
-source = "git+https://github.com/microsoft/windows-rs.git?rev=bba0bd33e5e89bcd21ff896cf936fa13de7a3896#bba0bd33e5e89bcd21ff896cf936fa13de7a3896"
+name = "windows-window-pre"
+version = "0.104.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ae79634c071f2bb8dbc23dd5223e784fff6131ffc0b0863e196332ba8ccb665"
 dependencies = [
- "windows-core 0.101.0",
+ "windows-core",
 ]
 
 [[package]]

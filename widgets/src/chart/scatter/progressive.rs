@@ -182,9 +182,7 @@ impl<K: Key> State<K> {
             let mut bitmap = None;
             let mut brushes = Vec::new();
             target.draw(|draw| {
-                let context: super::super::d2d::ID2D1DeviceContext = draw
-                    .as_interface::<crate::chart::d2d::ID2D1DeviceContext>()
-                    .clone();
+                let context: super::super::d2d::ID2D1DeviceContext = draw.raw().cast()?;
                 unsafe {
                     context.SetDpi(96.0 * metrics.scale, 96.0 * metrics.scale);
                 }
@@ -498,9 +496,8 @@ mod tests {
                     .unwrap();
                 target
                     .draw(|draw| {
-                        let context: super::super::super::d2d::ID2D1DeviceContext = draw
-                            .as_interface::<crate::chart::d2d::ID2D1DeviceContext>()
-                            .clone();
+                        let context: super::super::super::d2d::ID2D1DeviceContext =
+                            draw.raw().cast()?;
                         unsafe {
                             context.SetDpi(96.0 * metrics.scale, 96.0 * metrics.scale);
                         }

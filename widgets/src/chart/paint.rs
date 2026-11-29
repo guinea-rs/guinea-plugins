@@ -121,10 +121,8 @@ fn clipped_rect(
     inside: impl FnOnce(),
 ) {
     let mask = || -> windows_core::Result<(ID2D1DeviceContext, ID2D1Geometry)> {
-        let context = draw.as_interface::<ID2D1DeviceContext>().clone();
-        let mut factory = None;
-        unsafe { context.GetFactory(&mut factory) };
-        let factory = factory.ok_or_else(windows_core::Error::empty)?;
+        let context: ID2D1DeviceContext = draw.raw().cast()?;
+        let factory = unsafe { context.GetFactory()? };
         let geometry = unsafe {
             factory.CreateRoundedRectangleGeometry(&D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F {

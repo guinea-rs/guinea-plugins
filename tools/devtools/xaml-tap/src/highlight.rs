@@ -68,7 +68,7 @@ fn owned_by(owner: HWND) -> Option<HWND> {
             owner,
             std::ptr::null_mut(),
             GetModuleHandleW(windows_core::PCWSTR::null()),
-            std::ptr::null_mut(),
+            std::ptr::null(),
         )
     };
     if window.is_null() {

@@ -10,6 +10,8 @@ fn write_frame_bindings() {
     windows_bindgen::builder()
         .input(std::path::PathBuf::from(metadata))
         .input_default()
+        .flat()
+        .minimal()
         .filter_file(root.join("src/painted/frame.txt"))
         .output(root.join("src/painted/frame_bindings.rs"))
         .write();
