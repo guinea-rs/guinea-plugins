@@ -402,7 +402,7 @@ impl Timer {
 
         Self(unsafe {
             CreateWaitableTimerExW(
-                std::ptr::null(),
+                std::ptr::null_mut(),
                 windows_core::PCWSTR::null(),
                 CREATE_WAITABLE_TIMER_HIGH_RESOLUTION as u32,
                 TIMER_ALL_ACCESS as u32,
@@ -413,7 +413,7 @@ impl Timer {
     fn wait(&self) {
         use crate::bindings::{SetWaitableTimer, WaitForSingleObject};
 
-        let in_a_millisecond: i64 = -10_000;
+        let in_a_millisecond = crate::bindings::LARGE_INTEGER { QuadPart: -10_000 };
         let armed = !self.0.is_null()
             && unsafe {
                 SetWaitableTimer(
@@ -421,7 +421,7 @@ impl Timer {
                     &in_a_millisecond,
                     0,
                     None,
-                    std::ptr::null(),
+                    std::ptr::null_mut(),
                     false.into(),
                 )
             }
@@ -713,8 +713,8 @@ mod walk {
     use crate::bindings::{
         CONTEXT, GetThreadContext, HANDLE, IMAGE_DIRECTORY_ENTRY_EXCEPTION, IMAGE_DOS_HEADER,
         IMAGE_DOS_SIGNATURE, IMAGE_NT_HEADERS64, IMAGE_NT_OPTIONAL_HDR64_MAGIC, IMAGE_NT_SIGNATURE,
-        QueryPerformanceCounter, RUNTIME_FUNCTION, ResumeThread, RtlVirtualUnwind, SuspendThread,
-        UNW_FLAG_NHANDLER,
+        IMAGE_RUNTIME_FUNCTION_ENTRY as RUNTIME_FUNCTION, QueryPerformanceCounter, ResumeThread,
+        RtlVirtualUnwind, SuspendThread, UNW_FLAG_NHANDLER,
     };
 
     /// `CONTEXT_CONTROL | CONTEXT_INTEGER` on x86-64, which the metadata
@@ -743,7 +743,7 @@ mod walk {
             ..Default::default()
         };
         let read = unsafe { GetThreadContext(target, &mut context) }.as_bool();
-        let mut qpc = 0i64;
+        let mut qpc = crate::bindings::LARGE_INTEGER { QuadPart: 0 };
         let _ = unsafe { QueryPerformanceCounter(&mut qpc) };
         let depth = if read {
             unsafe { unwind(&mut context, modules, frames) }
@@ -752,7 +752,7 @@ mod walk {
         };
 
         unsafe { ResumeThread(target) };
-        Some((qpc as u64, depth))
+        Some((unsafe { qpc.QuadPart } as u64, depth))
     }
 
     unsafe fn unwind(context: &mut CONTEXT, modules: &Modules, frames: &mut [u64; DEPTH]) -> usize {
@@ -778,7 +778,7 @@ mod walk {
                             UNW_FLAG_NHANDLER as u32,
                             module.base,
                             pc,
-                            entry,
+                            entry.cast_mut(),
                             context,
                             &mut handler,
                             &mut frame,

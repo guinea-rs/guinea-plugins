@@ -21,8 +21,8 @@ use crate::bindings::{
     IUIAutomationValuePattern, KEYBDINPUT, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE,
     MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MOVE,
     MOUSEEVENTF_VIRTUALDESK, MOUSEINPUT, POINT, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
-    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SendInput, SetForegroundWindow, VARIANT, VARIANT_0,
-    VARIANT_0_0, VARIANT_0_0_0,
+    SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SendInput, SetForegroundWindow, VARIANT,
+    tagVARIANT_0 as VARIANT_0, tagVARIANT_0_0 as VARIANT_0_0, tagVARIANT_0_0_0 as VARIANT_0_0_0,
 };
 use crate::inspect::{self, Inspector};
 use crate::{tree, ui};
@@ -229,7 +229,7 @@ fn send(inputs: &[INPUT]) -> Result<(), String> {
     let sent = unsafe {
         SendInput(
             inputs.len() as u32,
-            inputs.as_ptr(),
+            inputs.as_ptr().cast_mut(),
             std::mem::size_of::<INPUT>() as i32,
         )
     };
@@ -263,7 +263,7 @@ fn located(target: &Target) -> Result<IUIAutomationElement, String> {
     };
 
     for window in ui::windows() {
-        let Ok(root) = (unsafe { automation.ElementFromHandle(window) }) else {
+        let Ok(root) = (unsafe { automation.ElementFromHandle(window.cast()) }) else {
             continue;
         };
 
@@ -307,13 +307,13 @@ fn text(mark: &str) -> VARIANT {
 
 fn automation() -> Result<IUIAutomation, String> {
     unsafe {
-        let _ = CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32);
+        let _ = CoInitializeEx(std::ptr::null_mut(), COINIT_MULTITHREADED as u32);
 
         let mut raw = std::ptr::null_mut();
         CoCreateInstance(
             &CUIAutomation,
             std::ptr::null_mut(),
-            CLSCTX_INPROC_SERVER,
+            CLSCTX_INPROC_SERVER as u32,
             &IUIAutomation::IID,
             &mut raw,
         )

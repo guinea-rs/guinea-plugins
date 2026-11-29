@@ -37,5 +37,5 @@ guinea = { workspace = true, features = ["test-utils"] }
 tempfile = "3.27.0"
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
-guinea = { workspace = true, features = ["test-utils", "winui", "harness"] }
+guinea = { workspace = true, features = ["test-utils", "winui", "own-runtime"] }
 windows-reactor.workspace = true

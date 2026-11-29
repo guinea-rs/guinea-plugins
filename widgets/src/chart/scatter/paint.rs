@@ -1,9 +1,8 @@
 //! Turning a scatter chart into strokes, fills and labels.
 
-use windows_canvas::{
-    Bitmap, Brush, ColorF, DrawingSession, Ellipse, ParagraphAlignment, Rect, TextAlignment,
-    TextFormat, Vector2, WordWrapping,
-};
+use windows_canvas::{Bitmap, Brush, ColorF, DrawingSession, Ellipse, Rect, Vector2};
+
+use windows_text::{ParagraphAlignment, TextAlignment, TextFormat, WordWrapping};
 
 use super::super::paint::{Pixel, clipped, draw_backdrop, draw_border};
 use super::model::{
@@ -34,13 +33,13 @@ impl Labels {
     pub fn new() -> Option<Self> {
         let made = || -> windows_canvas::Result<Self> {
             Ok(Self {
-                left: TextFormat::new("Segoe UI", LABEL_SIZE)?
+                left: TextFormat::new("Segoe UI", LABEL_SIZE)
                     .with_alignment(TextAlignment::Leading)
                     .with_paragraph_alignment(ParagraphAlignment::Center)
                     .with_word_wrapping(WordWrapping::NoWrap),
-                under: TextFormat::new("Segoe UI", LABEL_SIZE)?
+                under: TextFormat::new("Segoe UI", LABEL_SIZE)
                     .with_alignment(TextAlignment::Center)
-                    .with_paragraph_alignment(ParagraphAlignment::Top)
+                    .with_paragraph_alignment(ParagraphAlignment::Leading)
                     .with_word_wrapping(WordWrapping::NoWrap),
             })
         };

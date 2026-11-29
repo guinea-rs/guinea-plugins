@@ -10,12 +10,12 @@ resolver = "2"
 members = ["plugins/*", "widgets"]
 
 [workspace.dependencies]
-guinea = { version = "0.36.0", default-features = false }
-guinea-mark = "0.36.0"
+guinea = { git = "https://github.com/guinea-rs/guinea.git", rev = "0de96b79d59fe15d3169a8856455f5d5fe1c7159", default-features = false }
+guinea-mark = { git = "https://github.com/guinea-rs/guinea.git", rev = "0de96b79d59fe15d3169a8856455f5d5fe1c7159" }
 
-windows-reactor = { package = "windows-reactor-pre", version = "0.108.0" }
-windows-canvas = { package = "windows-canvas-pre", version = "0.108.0" }
-windows-core = "0.100.0"
+windows-reactor = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
+windows-canvas = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
+windows-core = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
 
 anyhow = "1.0.100"
 tracing = "0.1.44"

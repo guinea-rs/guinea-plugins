@@ -9,7 +9,7 @@ use windows_canvas::{
     Vector2,
 };
 
-use windows_core::{Error, Interface};
+use windows_core::Interface;
 use windows_numerics::Matrix3x2;
 
 use super::d2d::{
@@ -121,11 +121,10 @@ fn clipped_rect(
     inside: impl FnOnce(),
 ) {
     let mask = || -> windows_core::Result<(ID2D1DeviceContext, ID2D1Geometry)> {
-        let raw = windows_core::Interface::as_raw(draw.raw());
-        let context = unsafe { ID2D1DeviceContext::from_raw_borrowed(&raw) }
-            .cloned()
-            .ok_or_else(Error::empty)?;
-        let factory = unsafe { context.GetFactory()? };
+        let context = draw.as_interface::<ID2D1DeviceContext>().clone();
+        let mut factory = None;
+        unsafe { context.GetFactory(&mut factory) };
+        let factory = factory.ok_or_else(windows_core::Error::empty)?;
         let geometry = unsafe {
             factory.CreateRoundedRectangleGeometry(&D2D1_ROUNDED_RECT {
                 rect: D2D_RECT_F {
