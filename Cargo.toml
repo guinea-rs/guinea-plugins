@@ -1,5 +1,5 @@
 [workspace.package]
-version = "0.37.5"
+version = "0.38.0"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -10,8 +10,8 @@ resolver = "2"
 members = ["plugins/*", "widgets"]
 
 [workspace.dependencies]
-guinea = { git = "https://github.com/guinea-rs/guinea.git", rev = "bb619b7b442b818b7ed7b7f4c960b4afb77f9410", default-features = false }
-guinea-mark = { git = "https://github.com/guinea-rs/guinea.git", rev = "bb619b7b442b818b7ed7b7f4c960b4afb77f9410" }
+guinea = { version = "0.37.0", default-features = false }
+guinea-mark = { version = "0.37.0" }
 
 windows-reactor = { package = "windows-reactor-pre", version = "0.108.0" }
 windows-canvas = { package = "windows-canvas-pre", version = "0.108.0" }

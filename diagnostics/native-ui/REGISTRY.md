@@ -2,8 +2,8 @@
 
 Windows packages: reactor/canvas-pre 0.108.0, window-pre 0.104.0,
 core/numerics/bindgen/link 0.100.0 and windows-sys 0.61.2.
-No Windows Git dependency remains. Guinea/mark temporarily use registry-stack
-candidate bb619b7b442b818b7ed7b7f4c960b4afb77f9410 until 0.37 is published.
+No Windows Git dependency remains. Guinea/mark now use published registry 0.37.0; no temporary Guinea Git
+pin remains.
 
 All chart policies (including gradient axes and stroke width), source filtering,
 and native UIA/manual fixtures are retained. Bindings are regenerated with
