@@ -10,8 +10,8 @@ resolver = "2"
 members = ["plugins/*", "widgets"]
 
 [workspace.dependencies]
-guinea = { git = "https://github.com/guinea-rs/guinea.git", rev = "6316e96d969f24a77e64cae4799ad81cc2fc9b47", default-features = false }
-guinea-mark = { git = "https://github.com/guinea-rs/guinea.git", rev = "6316e96d969f24a77e64cae4799ad81cc2fc9b47" }
+guinea = { git = "https://github.com/guinea-rs/guinea.git", rev = "37272f791aa38d442895dfcbc1ddab8c22c27275", default-features = false }
+guinea-mark = { git = "https://github.com/guinea-rs/guinea.git", rev = "37272f791aa38d442895dfcbc1ddab8c22c27275" }
 
 windows-reactor = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }
 windows-canvas = { git = "https://github.com/microsoft/windows-rs.git", rev = "bba0bd33e5e89bcd21ff896cf936fa13de7a3896" }

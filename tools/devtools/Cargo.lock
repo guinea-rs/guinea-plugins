@@ -2298,7 +2298,7 @@ dependencies = [
 [[package]]
 name = "guinea"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "guinea-app",
  "guinea-core",
@@ -2311,7 +2311,7 @@ dependencies = [
 [[package]]
 name = "guinea-app"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "anyhow",
  "guinea-core",
@@ -2325,7 +2325,7 @@ dependencies = [
 [[package]]
 name = "guinea-core"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -2448,7 +2448,7 @@ dependencies = [
 [[package]]
 name = "guinea-eframe"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "anyhow",
  "eframe",
@@ -2463,7 +2463,7 @@ dependencies = [
 [[package]]
 name = "guinea-macros"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",
@@ -2475,12 +2475,12 @@ dependencies = [
 [[package]]
 name = "guinea-mark"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 
 [[package]]
 name = "guinea-meta"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 
 [[package]]
 name = "guinea-plugin-single-instance"
@@ -2504,7 +2504,7 @@ dependencies = [
 [[package]]
 name = "guinea-router"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "anyhow",
  "guinea-app",
@@ -2516,7 +2516,7 @@ dependencies = [
 [[package]]
 name = "guinea-trace"
 version = "0.37.0"
-source = "git+https://github.com/guinea-rs/guinea.git?rev=6316e96d969f24a77e64cae4799ad81cc2fc9b47#6316e96d969f24a77e64cae4799ad81cc2fc9b47"
+source = "git+https://github.com/guinea-rs/guinea.git?rev=37272f791aa38d442895dfcbc1ddab8c22c27275#37272f791aa38d442895dfcbc1ddab8c22c27275"
 dependencies = [
  "libc",
  "pin-project-lite",
