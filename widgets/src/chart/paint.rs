@@ -43,10 +43,11 @@ pub(super) struct Cache {
     built_gradients: std::rc::Rc<Vec<Option<Vec<GradientStop>>>>,
     pub series_clips: std::rc::Rc<Vec<Option<super::model::XSelection>>>,
     pub builds: u64,
+    pub path_builds: u64,
     pub bands: std::rc::Rc<super::bands::Bands>,
     pub x_range: Option<(f64, f64)>,
     pub highlighted: Option<u64>,
-    band_cache: super::bands::Cache,
+    pub band_cache: super::bands::Cache,
 }
 
 struct CachedLine {
@@ -304,6 +305,10 @@ fn content(
         };
         match build() {
             Ok(lines) => {
+                cache.path_builds += lines
+                    .iter()
+                    .map(|line| 1 + u64::from(line.fill.is_some()))
+                    .sum::<u64>();
                 cache.lines = lines;
                 cache.built_gradients = cache.gradients.clone();
                 cache.built_axes = cache.gradient_axes.clone();

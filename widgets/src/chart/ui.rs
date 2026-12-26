@@ -852,6 +852,9 @@ fn hover(painted: &Painted<Drawing>, at: f32) -> Option<HoverInfo> {
 }
 
 #[cfg(test)]
+mod perf_bench;
+
+#[cfg(test)]
 mod tests {
     use super::super::model::Interpolation;
     use super::*;

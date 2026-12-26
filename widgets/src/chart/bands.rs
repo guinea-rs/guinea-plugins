@@ -205,10 +205,13 @@ pub(super) struct Cache {
     metrics: Option<Metrics>,
     device: usize,
     paths: Vec<(u64, Path, Brush, Brush)>,
+    pub path_builds: u64,
 }
 impl Cache {
     pub fn clear(&mut self) {
+        let path_builds = self.path_builds;
         *self = Self::default();
+        self.path_builds = path_builds;
     }
     pub fn paint(
         &mut self,
@@ -279,6 +282,7 @@ impl Cache {
                     return;
                 }
             };
+            self.path_builds += paths.len() as u64;
             self.paths = paths;
             self.source = Some(source.clone());
             self.frame = Some(frame);
