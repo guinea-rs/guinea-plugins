@@ -20,19 +20,20 @@ kurbo = { version = "0.13.1", optional = true }
 # The Direct2D layer a chart clips to its rounded corners with is bound in
 # src/chart/d2d.rs (windows-canvas does not wrap one); its mask transform is a
 # numerics matrix.
-windows-numerics = { version = "0.100.0", optional = true }
+windows-numerics = { version = "0.101.0", git = "https://github.com/microsoft/windows-rs.git", rev = "cdb96e7fe28ed59414ae756b7f5bd627a6d6f189", optional = true }
+windows-text = { version = "0.102.0", git = "https://github.com/microsoft/windows-rs.git", rev = "cdb96e7fe28ed59414ae756b7f5bd627a6d6f189", optional = true }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
 guinea = { workspace = true, features = ["winui", "test-utils", "own-runtime"] }
 anyhow.workspace = true
-windows-bindgen = { version = "0.100.0" }
+windows-bindgen = { version = "0.104.0", git = "https://github.com/microsoft/windows-rs.git", rev = "cdb96e7fe28ed59414ae756b7f5bd627a6d6f189" }
 
 [features]
 default = ["winui"]
 
 # Backends. Without one, what is left is the part that is pure layout and
 # geometry: sort state and ring series.
-winui = ["dep:windows-reactor", "dep:windows-canvas", "dep:windows-core", "dep:windows-numerics", "dep:kurbo"]
+winui = ["dep:windows-reactor", "dep:windows-canvas", "dep:windows-core", "dep:windows-numerics", "dep:windows-text", "dep:kurbo"]
 
 [lints]
 workspace = true

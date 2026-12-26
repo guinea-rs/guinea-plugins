@@ -121,21 +121,20 @@ impl<P: Paint> Shared<P> {
         {
             return;
         }
-        let weak = Rc::downgrade(self);
+        let raw_self = self.as_ref() as *const Self as usize;
         match frame_bindings::CompositionTarget::Rendering(move |_, _| {
-            if let Some(shared) = weak.upgrade() {
-                if shared.mounted.get()
-                    && shared.painter.frame_driven()
-                    && shared.painter.frame_ready(Instant::now())
-                {
-                    shared.draw();
-                }
-                if !shared.mounted.get()
-                    || !shared.painter.frame_driven()
-                    || !shared.painter.frame_pending()
-                {
-                    shared.frame.borrow_mut().take();
-                }
+            let shared = unsafe { &*(raw_self as *const Self) };
+            if shared.mounted.get()
+                && shared.painter.frame_driven()
+                && shared.painter.frame_ready(Instant::now())
+            {
+                shared.draw();
+            }
+            if !shared.mounted.get()
+                || !shared.painter.frame_driven()
+                || !shared.painter.frame_pending()
+            {
+                shared.frame.borrow_mut().take();
             }
         }) {
             Ok(frame) => *self.frame.borrow_mut() = Some(frame),

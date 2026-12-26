@@ -2,7 +2,7 @@
 
 use windows_canvas::{Bitmap, Brush, ColorF, DrawingSession, Ellipse, Rect, Vector2};
 
-use windows_canvas::{ParagraphAlignment, TextAlignment, TextFormat, WordWrapping};
+use windows_text::{ParagraphAlignment, TextAlignment, TextFormat, WordWrapping};
 
 use super::super::paint::{Pixel, clipped, draw_backdrop, draw_border};
 use super::model::{
@@ -31,21 +31,16 @@ pub(super) struct Labels {
 
 impl Labels {
     pub fn new() -> Option<Self> {
-        let made = || -> windows_canvas::Result<Self> {
-            Ok(Self {
-                left: TextFormat::new("Segoe UI", LABEL_SIZE)?
-                    .with_alignment(TextAlignment::Leading)
-                    .with_paragraph_alignment(ParagraphAlignment::Center)
-                    .with_word_wrapping(WordWrapping::NoWrap),
-                under: TextFormat::new("Segoe UI", LABEL_SIZE)?
-                    .with_alignment(TextAlignment::Center)
-                    .with_paragraph_alignment(ParagraphAlignment::Top)
-                    .with_word_wrapping(WordWrapping::NoWrap),
-            })
-        };
-        made()
-            .inspect_err(|error| tracing::warn!(%error, "scatter: no text format for labels"))
-            .ok()
+        Some(Self {
+            left: TextFormat::new("Segoe UI", LABEL_SIZE)
+                .with_alignment(TextAlignment::Leading)
+                .with_paragraph_alignment(ParagraphAlignment::Center)
+                .with_word_wrapping(WordWrapping::NoWrap),
+            under: TextFormat::new("Segoe UI", LABEL_SIZE)
+                .with_alignment(TextAlignment::Center)
+                .with_paragraph_alignment(ParagraphAlignment::Leading)
+                .with_word_wrapping(WordWrapping::NoWrap),
+        })
     }
 }
 

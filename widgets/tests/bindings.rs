@@ -15,7 +15,7 @@ fn chart() -> PathBuf {
 fn generate(output: &Path) {
     windows_bindgen::builder()
         .input_default()
-        .flat()
+        .full()
         .filter_file(chart().join("d2d.txt"))
         .output(output)
         .write();

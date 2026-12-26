@@ -12,7 +12,9 @@ impl CompositionTarget {
         F: Fn(
                 windows_core::Ref<windows_core::IInspectable>,
                 windows_core::Ref<windows_core::IInspectable>,
-            ) + 'static,
+            ) + Send
+            + Sync
+            + 'static,
     {
         let handler: EventHandler<windows_core::IInspectable> = {
             let com =
@@ -57,6 +59,7 @@ impl windows_core::RuntimeType for CompositionTarget {
 unsafe impl windows_core::Interface for CompositionTarget {
     type Vtable = <ICompositionTarget as windows_core::Interface>::Vtable;
     const IID: windows_core::GUID = <ICompositionTarget as windows_core::Interface>::IID;
+    const INSPECTABLE: bool = true;
 }
 impl core::ops::Deref for CompositionTarget {
     type Target = ICompositionTarget;
@@ -101,13 +104,13 @@ where
 }
 struct EventHandlerBox<
     T,
-    F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<T>) + 'static,
+    F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<T>) + Send + Sync + 'static,
 >(core::marker::PhantomData<(T, fn() -> F)>)
 where
     T: windows_core::RuntimeType + 'static;
 impl<
     T: windows_core::RuntimeType + 'static,
-    F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<T>) + 'static,
+    F: Fn(windows_core::Ref<windows_core::IInspectable>, windows_core::Ref<T>) + Send + Sync + 'static,
 > EventHandlerBox<T, F>
 {
     const VTABLE: EventHandler_Vtbl<T> = EventHandler_Vtbl::<T> {
@@ -125,7 +128,7 @@ impl<
         args: windows_core::imp::AbiType<T>,
     ) -> windows_core::HRESULT {
         unsafe {
-            let this = &mut *(this as *mut *mut core::ffi::c_void
+            let this = &*(this as *mut *mut core::ffi::c_void
                 as *mut windows_core::imp::DelegateBox<EventHandler<T>, F>);
             (this.invoke)(
                 core::mem::transmute_copy(&sender),
@@ -135,28 +138,20 @@ impl<
         }
     }
 }
-windows_core::imp::define_interface!(
+windows_core::imp::define_winrt_interface!(
     ICompositionTarget,
     ICompositionTarget_Vtbl,
     0x7d938324_e3ad_597c_93f6_520725410e68
 );
-impl windows_core::RuntimeType for ICompositionTarget {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_interface::<Self>();
-}
 #[repr(C)]
 pub struct ICompositionTarget_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
 }
-windows_core::imp::define_interface!(
+windows_core::imp::define_winrt_interface!(
     ICompositionTargetStatics,
     ICompositionTargetStatics_Vtbl,
     0x12a4be6f_6db1_5165_b622_d57ab782745b
 );
-impl windows_core::RuntimeType for ICompositionTargetStatics {
-    const SIGNATURE: windows_core::imp::ConstBuffer =
-        windows_core::imp::ConstBuffer::for_interface::<Self>();
-}
 #[repr(C)]
 pub struct ICompositionTargetStatics_Vtbl {
     pub base__: windows_core::IInspectable_Vtbl,
