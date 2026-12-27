@@ -116,9 +116,17 @@ Solid, Dash and Dot are indexed by series position and persist across publishes.
 Series, Live and LineChartOptions struct literals are unchanged. Default live
 scrolling keeps its pixel cadence. Smooth live scrolling uses WinUI Rendering,
 fractional translation and cached Direct2D paths, brushes and stroke styles.
-Data, styles, options, size, DPI or device changes rebuild the cache; the time
-axis alone does not. Surface painting and EndDraw still run on admitted frames;
-this is not compositor-only motion.
+The time axis alone does not rebuild the cache. Publications compare series
+bitwise (NaN gaps included): unchanged data keeps its paths, and append/drop or
+sample updates rebuild only changed series' path geometry while reusing brushes,
+gradient brushes, stroke styles and rounded-clip masks. Points scrolled far left
+of the window are culled from path building after keeping the local tangent
+neighborhood; the published series keeps its full points. Only style/color/stroke
+policy updates recolor existing brushes or swap stroke styles without rebuilding
+paths. Size, DPI or device changes rebuild device/geometry resources. Unchanged
+`set_bands` content (including NaN separators) and line data updates also keep
+cached band geometry and brushes. Surface painting and EndDraw still run on
+admitted frames; this is not compositor-only motion.
 
 The 30/60 FPS gate runs before device acquisition, surface preparation and
 BeginDraw. Rational deadlines retain the remainder when vsync arrives late,
@@ -173,6 +181,15 @@ measurements were noisy; they do not establish a general performance guarantee.
 See [methodology and aggregate results](../diagnostics/line-live/RESULTS.md).
 The ignored `line_cache_diagnostic` test separately measures hardware offscreen
 path caching, without opening a window or measuring WinUI/presentation overhead.
+
+The ignored `line_chart_incremental_benchmark` test measures offscreen hardware
+and WARP scroll and sample-update frames (plus bands and push) at 800x180 and
+220x52. It writes CSV rows to stdout and appends them to `UNIPROC_CHART_BENCH_OUT`
+when that variable is set:
+
+```
+cargo test --release -p guinea-widgets --lib line_chart_incremental_benchmark -- --ignored --nocapture --test-threads=1
+```
 
 ## Selecting a period in a line chart
 

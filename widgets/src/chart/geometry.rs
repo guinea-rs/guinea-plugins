@@ -47,14 +47,25 @@ impl Frame {
         end: Option<f64>,
         fixed: Option<(f64, f64)>,
     ) -> Option<Frame> {
-        let (min_t, max_t, _, _) = bounds(series)?;
-        let (from, to) = fixed.unwrap_or_else(|| match x_window {
-            Some(window) => {
-                let to = end.unwrap_or(max_t as f64);
-                (to - window.max(1) as f64, to)
-            }
-            None => (min_t as f64, max_t as f64),
-        });
+        if !series.iter().any(|s| !s.points.is_empty()) {
+            return None;
+        }
+        let (from, to) = match fixed {
+            Some((from, to)) => (from, to),
+            None => match x_window {
+                Some(window) => {
+                    let to = match end {
+                        Some(end) => end,
+                        None => bounds(series)?.1 as f64,
+                    };
+                    (to - window.max(1) as f64, to)
+                }
+                None => {
+                    let (min_t, max_t, _, _) = bounds(series)?;
+                    (min_t as f64, max_t as f64)
+                }
+            },
+        };
 
         let (min_v, max_v) = y_range.unwrap_or_else(|| {
             let fit = |in_view: bool| {

@@ -142,6 +142,23 @@ pub fn theme_border_color(scheme: ColorScheme) -> ColorF {
     }
 }
 
+pub(super) fn points_equal(a: &[(u64, f32)], b: &[(u64, f32)]) -> bool {
+    a.len() == b.len()
+        && a.iter()
+            .zip(b)
+            .all(|(x, y)| x.0 == y.0 && x.1.to_bits() == y.1.to_bits())
+}
+
+pub(super) fn series_equal(a: &[Series], b: &[Series]) -> bool {
+    a.len() == b.len()
+        && a.iter().zip(b).all(|(x, y)| {
+            x.color == y.color
+                && x.interpolation == y.interpolation
+                && x.fill == y.fill
+                && points_equal(&x.points, &y.points)
+        })
+}
+
 /// The time of the newest sample of any series.
 pub(super) fn newest(series: &[Series]) -> Option<u64> {
     series

@@ -152,7 +152,7 @@ fn uniproc_publish(chart: &Chart, total: &VecDeque<(u64, f32)>, kernel: &VecDequ
     chart.publish(build_series(total, kernel), options());
 }
 
-fn draw_frame(
+pub(super) fn draw_frame(
     chart: &Chart,
     device: &GpuDevice,
     target: &RenderTarget,
@@ -199,12 +199,9 @@ fn composition_bands(base_t: u64) -> Vec<ChartBand> {
                     points.push((base_t - WINDOW / 2 + i * 500, f32::NAN, f32::NAN));
                     continue;
                 }
-                let upper = 15.0 * (layer + 1) as f32 + (i as f32 * 0.09 + layer as f32).sin() * 4.0;
-                points.push((
-                    base_t - WINDOW / 2 + i * 500,
-                    upper - 8.0,
-                    upper,
-                ));
+                let upper =
+                    15.0 * (layer + 1) as f32 + (i as f32 * 0.09 + layer as f32).sin() * 4.0;
+                points.push((base_t - WINDOW / 2 + i * 500, upper - 8.0, upper));
             }
             ChartBand {
                 id: 100 + layer as u64,
@@ -222,10 +219,20 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
 
         {
             let chart = Chart::new();
-            uniproc_publish(&chart, &initial_history(1.0, 0.0), &initial_history(0.5, 1.0));
+            uniproc_publish(
+                &chart,
+                &initial_history(1.0, 0.0),
+                &initial_history(0.5, 1.0),
+            );
             let base_end = 10_000_000.0 + CAPACITY as f64 * CADENCE as f64 - CADENCE as f64;
             for i in 0..20 {
-                draw_frame(&chart, device, &target, metrics, base_end + i as f64 * 16.6667);
+                draw_frame(
+                    &chart,
+                    device,
+                    &target,
+                    metrics,
+                    base_end + i as f64 * 16.6667,
+                );
             }
             let before = counters(&chart);
             let mut times = Vec::with_capacity(300);
@@ -256,7 +263,13 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
             uniproc_publish(&chart, &total, &kernel);
             let base_end = 10_000_000.0 + CAPACITY as f64 * CADENCE as f64 - CADENCE as f64;
             for i in 0..20 {
-                draw_frame(&chart, device, &target, metrics, base_end + i as f64 * 16.6667);
+                draw_frame(
+                    &chart,
+                    device,
+                    &target,
+                    metrics,
+                    base_end + i as f64 * 16.6667,
+                );
             }
             let before = counters(&chart);
             let mut all = Timings::new();
@@ -277,11 +290,7 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
                 let updated = Instant::now();
                 draw_frame(&chart, device, &target, metrics, end);
                 let drawn = Instant::now();
-                all.push(
-                    updated - start,
-                    drawn - updated,
-                    drawn - start,
-                );
+                all.push(updated - start, drawn - updated, drawn - start);
                 let target_times = if is_sample { &mut sample } else { &mut scroll };
                 target_times.push(updated - start, drawn - updated, drawn - start);
             }
@@ -295,10 +304,19 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
 
         {
             let chart = Chart::new();
-            chart.publish(build_series(&initial_history(1.0, 0.0), &initial_history(0.5, 1.0)), options());
+            chart.publish(
+                build_series(&initial_history(1.0, 0.0), &initial_history(0.5, 1.0)),
+                options(),
+            );
             let base_end = 10_000_000.0 + CAPACITY as f64 * CADENCE as f64 - CADENCE as f64;
             for i in 0..20 {
-                draw_frame(&chart, device, &target, metrics, base_end + i as f64 * 16.6667);
+                draw_frame(
+                    &chart,
+                    device,
+                    &target,
+                    metrics,
+                    base_end + i as f64 * 16.6667,
+                );
             }
             let before = counters(&chart);
             let mut times = Timings::new();
@@ -321,6 +339,72 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
 
         {
             let chart = Chart::new();
+            let step_ms = 1000u64;
+            let base_t = 1_000_000u64;
+            let mut history: VecDeque<(u64, f32)> = (0..CAPACITY as u64)
+                .map(|i| {
+                    (
+                        base_t + i * step_ms,
+                        (45.0 + (i as f32 * 0.11).sin() * 22.0 + (i as f32 * 0.37).cos() * 9.0)
+                            .clamp(0.0, 100.0),
+                    )
+                })
+                .collect();
+            let opts_1s = || LineChartOptions {
+                live: Some(Live {
+                    per_second: 1000.0,
+                    lag: step_ms,
+                }),
+                ..options()
+            };
+            let publish_1s = |chart: &Chart, h: &VecDeque<(u64, f32)>| {
+                chart.set_smooth_live(true);
+                chart.set_live_fps(LiveFps::Fps30);
+                chart.set_series_stroke(1, LineStroke::Solid);
+                let mut series = build_series(h, h);
+                series[1].points = h.iter().map(|&(t, v)| (t, v * 0.5)).collect();
+                chart.publish(series, opts_1s());
+            };
+            publish_1s(&chart, &history);
+            let mut end = history.back().unwrap().0 as f64;
+            for _ in 0..20 {
+                draw_frame(&chart, device, &target, metrics, end);
+            }
+            let before = counters(&chart);
+            let mut sample = Timings::new();
+            let mut scroll = Timings::new();
+            for i in 0..90u64 {
+                let t = history.back().unwrap().0 + step_ms;
+                let v = (45.0
+                    + ((600 + i) as f32 * 0.11).sin() * 22.0
+                    + ((600 + i) as f32 * 0.37).cos() * 9.0)
+                    .clamp(0.0, 100.0);
+                push_history(&mut history, (t, v));
+                let start = Instant::now();
+                publish_1s(&chart, &history);
+                let updated = Instant::now();
+                end += 333.33;
+                draw_frame(&chart, device, &target, metrics, end);
+                let drawn = Instant::now();
+                sample.push(updated - start, drawn - updated, drawn - start);
+                for _ in 0..2 {
+                    end += 333.33;
+                    let s0 = Instant::now();
+                    draw_frame(&chart, device, &target, metrics, end);
+                    let s1 = Instant::now();
+                    scroll.push(Duration::ZERO, s1 - s0, s1 - s0);
+                }
+            }
+            let after = counters(&chart);
+            for (name, timing) in [("sample", &sample), ("scroll", &scroll)] {
+                let tag = format!("{adapter},{width}x{height},uniproc_1s_{name}");
+                emit_timings(out, &tag, timing);
+                emit_counters(out, &tag, &before, &after);
+            }
+        }
+
+        {
+            let chart = Chart::new();
             chart.set_band_interpolation(BandInterpolation::Monotone);
             let mut total = initial_history(1.0, 0.0);
             let base_end = 10_000_000.0 + CAPACITY as f64 * CADENCE as f64 - CADENCE as f64;
@@ -329,7 +413,13 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
                 let bands = bands_template.clone();
                 chart.set_bands(bands, None);
                 uniproc_publish(&chart, &total, &total);
-                draw_frame(&chart, device, &target, metrics, base_end + i as f64 * 100.0);
+                draw_frame(
+                    &chart,
+                    device,
+                    &target,
+                    metrics,
+                    base_end + i as f64 * 100.0,
+                );
             }
             let before = counters(&chart);
             let mut times = Timings::new();
@@ -366,9 +456,7 @@ fn run_device(adapter: &str, device: &GpuDevice, out: &mut Vec<String>) {
 #[test]
 #[ignore = "manual offscreen incremental benchmark"]
 fn line_chart_incremental_benchmark() {
-    let mut out = vec![
-        "adapter,size,scenario,phase,n,mean_us,median_us,p99_us".to_string()
-    ];
+    let mut out = vec!["adapter,size,scenario,phase,n,mean_us,median_us,p99_us".to_string()];
     match GpuDevice::new() {
         Ok(device) => run_device("hardware", &device, &mut out),
         Err(error) => out.push(format!("hardware,skip,error,{error:?},0,0,0")),

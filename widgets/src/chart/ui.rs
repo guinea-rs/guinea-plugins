@@ -111,34 +111,37 @@ impl Paint for Drawing {
                 stroke_widths: self.stroke_widths.borrow().clone(),
             })
         });
-        let (series, options, end) = match &snapshot {
-            Some(s) => (s.series.clone(), s.options.clone(), Some(s.frame.to)),
-            None => (
-                self.series.borrow().clone(),
-                self.options.borrow().clone(),
-                None,
-            ),
-        };
-        if let Some(s) = &snapshot {
+        {
             let mut cache = self.cache.borrow_mut();
-            cache.x_range = Some((s.frame.from, s.frame.to));
-            cache.bands = s.bands.clone();
-            cache.highlighted = s.highlighted;
-            cache.series_clips = s.series_clips.clone();
-            cache.gradients = s.gradients.clone();
-            cache.gradient_axes = s.gradient_axes.clone();
-            cache.stroke_gradients = s.stroke_gradients.clone();
-            cache.stroke_widths = s.stroke_widths.clone();
+            match &snapshot {
+                Some(s) => {
+                    cache.x_range = Some((s.frame.from, s.frame.to));
+                    cache.bands = s.bands.clone();
+                    cache.highlighted = s.highlighted;
+                    cache.series_clips = s.series_clips.clone();
+                    cache.gradients = s.gradients.clone();
+                    cache.gradient_axes = s.gradient_axes.clone();
+                    cache.stroke_gradients = s.stroke_gradients.clone();
+                    cache.stroke_widths = s.stroke_widths.clone();
+                    paint::render(
+                        session,
+                        device,
+                        metrics,
+                        &s.series,
+                        &s.options,
+                        Some(s.frame.to),
+                        &mut cache,
+                    );
+                }
+                None => {
+                    let series = self.series.borrow();
+                    let options = self.options.borrow();
+                    paint::render(
+                        session, device, metrics, &series, &options, None, &mut cache,
+                    );
+                }
+            }
         }
-        paint::render(
-            session,
-            device,
-            metrics,
-            &series,
-            &options,
-            end,
-            &mut self.cache.borrow_mut(),
-        );
         if let (Some(snapshot), Some(range)) = (&snapshot, self.selection.borrow().range)
             && (snapshot.bands.layers.is_empty() || self.selection.borrow().pinned().is_some())
         {
@@ -161,7 +164,7 @@ impl Paint for Drawing {
                     );
                 }
             };
-            if let Some(radius) = options.corner_radius.filter(|r| *r > 0.0) {
+            if let Some(radius) = snapshot.options.corner_radius.filter(|r| *r > 0.0) {
                 paint::clipped(session, metrics.width, metrics.height, radius, overlay);
             } else {
                 overlay();
@@ -558,11 +561,13 @@ impl Chart {
     /// Set the indexed series' stroke without changing Series struct literals.
     pub fn set_series_stroke(&self, index: usize, stroke: LineStroke) {
         let mut cache = self.drawing().cache.borrow_mut();
+        if cache.strokes.get(index).copied().unwrap_or_default() == stroke {
+            return;
+        }
         if cache.strokes.len() <= index {
             cache.strokes.resize(index + 1, LineStroke::Solid);
         }
         cache.strokes[index] = stroke;
-        cache.invalidate();
         drop(cache);
         self.painted.redraw();
     }
@@ -570,23 +575,29 @@ impl Chart {
     /// Hands the chart new data.
     ///
     /// A redraw is asked for only when the data or the options actually
-    /// changed. A drawing surface presents a frame when it is drawn into
-    /// rather than every vsync, so this gate is what keeps a chart that ticks
-    /// twice a second from burning several percent of a core - which an
-    /// unconditional animated canvas did. A live chart moves on between
-    /// publishes by itself, a pixel at a time.
+    /// changed, and cached paths are updated only for series whose points or
+    /// interpolation changed. A drawing surface presents a frame when it is
+    /// drawn into rather than every vsync, so this gate is what keeps a chart
+    /// that ticks twice a second from burning several percent of a core -
+    /// which an unconditional animated canvas did. A live chart moves on
+    /// between publishes by itself, a pixel at a time.
     pub fn publish(&self, series: Vec<Series>, options: LineChartOptions) {
         let drawing = self.drawing();
         let first = !self.published.replace(true);
         let restyled = **drawing.options.borrow() != options;
-        let moved = **drawing.series.borrow() != series;
+        let moved = !super::model::series_equal(&drawing.series.borrow(), &series);
 
-        *drawing.series.borrow_mut() = Rc::new(series);
-        *drawing.options.borrow_mut() = Rc::new(options);
-        drawing.saw_newest();
+        if moved {
+            *drawing.series.borrow_mut() = Rc::new(series);
+        }
+        if restyled {
+            *drawing.options.borrow_mut() = Rc::new(options);
+        }
+        if moved || restyled {
+            drawing.saw_newest();
+        }
 
         if first || restyled || moved {
-            drawing.cache.borrow_mut().invalidate();
             self.painted.redraw();
         }
     }
@@ -617,7 +628,6 @@ impl Chart {
             }
         }
         drawing.saw_newest();
-        drawing.cache.borrow_mut().invalidate();
         self.painted.redraw();
     }
 
@@ -625,11 +635,9 @@ impl Chart {
     pub fn restyle(&self, options: LineChartOptions) {
         let drawing = self.drawing();
         let restyled = **drawing.options.borrow() != options;
-        *drawing.options.borrow_mut() = Rc::new(options);
-        drawing.saw_newest();
-
         if restyled {
-            drawing.cache.borrow_mut().invalidate();
+            *drawing.options.borrow_mut() = Rc::new(options);
+            drawing.saw_newest();
             self.painted.redraw();
         }
     }
@@ -681,7 +689,7 @@ impl Chart {
             clip: clip.map(|(a, b)| (a.min(b), a.max(b))),
             interpolation: self.drawing().bands.borrow().interpolation,
         };
-        if **self.drawing().bands.borrow() != bands {
+        if !super::bands::bands_equal(&self.drawing().bands.borrow(), &bands) {
             *self.drawing().bands.borrow_mut() = Rc::new(bands);
             self.painted.redraw();
         }
@@ -726,9 +734,14 @@ impl Chart {
 
     /// Enable primary-pointer horizontal brushing (disabled by default).
     pub fn set_x_selection_enabled(&self, enabled: bool) {
-        self.drawing().selection.borrow_mut().enabled = enabled;
+        let mut selection = self.drawing().selection.borrow_mut();
+        if selection.enabled == enabled {
+            return;
+        }
+        selection.enabled = enabled;
+        let event = if !enabled { selection.cancel() } else { None };
+        drop(selection);
         if !enabled {
-            let event = self.drawing().selection.borrow_mut().cancel();
             self.drawing().cache.borrow_mut().invalidate();
             self.drawing().emit_selection(event);
         }
@@ -851,6 +864,8 @@ fn hover(painted: &Painted<Drawing>, at: f32) -> Option<HoverInfo> {
     painted.painter().hover(at, width)
 }
 
+#[cfg(test)]
+mod incremental_tests;
 #[cfg(test)]
 mod perf_bench;
 

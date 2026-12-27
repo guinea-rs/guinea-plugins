@@ -7,3 +7,5 @@ Windows::Win32::D2D1_LAYER_PARAMETERS1
 Windows::Win32::D2D1_ROUNDED_RECT
 Windows::Win32::D2D1_ANTIALIAS_MODE_PER_PRIMITIVE
 Windows::Win32::D2D1_LAYER_OPTIONS1_NONE
+Windows::Win32::ID2D1LinearGradientBrush::SetStartPoint
+Windows::Win32::ID2D1LinearGradientBrush::SetEndPoint

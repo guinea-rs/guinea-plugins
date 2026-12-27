@@ -14,6 +14,20 @@ pub(super) struct Bands {
     pub interpolation: BandInterpolation,
 }
 
+pub(super) fn bands_equal(a: &Bands, b: &Bands) -> bool {
+    a.interpolation == b.interpolation
+        && a.clip == b.clip
+        && a.layers.len() == b.layers.len()
+        && a.layers.iter().zip(&b.layers).all(|(x, y)| {
+            x.id == y.id
+                && x.color == y.color
+                && x.points.len() == y.points.len()
+                && x.points.iter().zip(&y.points).all(|(p, q)| {
+                    p.0 == q.0 && p.1.to_bits() == q.1.to_bits() && p.2.to_bits() == q.2.to_bits()
+                })
+        })
+}
+
 // Clip the domain before building geometry; never scale values to a total.
 fn interval(
     a: (u64, f32, f32),
@@ -223,7 +237,10 @@ impl Cache {
         highlight: Option<u64>,
     ) {
         let identity = device.d2d_device().as_raw() as usize;
-        let valid = self.source.as_ref().is_some_and(|s| Rc::ptr_eq(s, source))
+        let valid = self
+            .source
+            .as_ref()
+            .is_some_and(|s| Rc::ptr_eq(s, source) || bands_equal(s, source))
             && self.metrics == Some(metrics)
             && self.device == identity
             && self.frame.is_some_and(|f| {

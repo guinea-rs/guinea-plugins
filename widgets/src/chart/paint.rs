@@ -1,6 +1,7 @@
 //! Turning a chart into strokes and fills. Nothing here knows where the
 //! surface came from or how it reaches the screen.
 
+use std::cell::RefCell;
 use std::mem::ManuallyDrop;
 
 use windows_canvas::{
@@ -32,7 +33,7 @@ pub(super) struct Cache {
     frame: Option<Frame>,
     metrics: Option<Metrics>,
     device: Option<usize>,
-    lines: Vec<CachedLine>,
+    pub lines: Vec<CachedLine>,
     pub strokes: Vec<LineStroke>,
     pub stroke_widths: std::rc::Rc<Vec<Option<f32>>>,
     pub stroke_gradients: std::rc::Rc<Vec<Option<super::model::StrokeGradient>>>,
@@ -48,27 +49,161 @@ pub(super) struct Cache {
     pub x_range: Option<(f64, f64)>,
     pub highlighted: Option<u64>,
     pub band_cache: super::bands::Cache,
+    backdrop_brush: Option<Brush>,
+    border_brush: Option<Brush>,
+    grid_brush: Option<Brush>,
+    brush_device: Option<usize>,
+    masks: MaskCache,
+    scratch: Vec<Vector2>,
 }
 
-struct CachedLine {
+pub struct CachedLine {
     index: usize,
-    path: Path,
-    brush: Brush,
+    pub path: Path,
+    pub brush: Brush,
     stroke_gradient: Option<FillPaint>,
     style: Option<StrokeStyle>,
-    fill: Option<(Path, FillPaint)>,
+    style_kind: LineStroke,
+    pub fill: Option<(Path, FillPaint)>,
+    color: ColorF,
+    fill_color: Option<ColorF>,
+    points: Vec<(u64, f32)>,
+    interpolation: Interpolation,
+    built_from: f64,
+    left_cull_limit: Option<f64>,
 }
 
-enum FillPaint {
+pub enum FillPaint {
     Solid(Brush),
-    Gradient(LinearGradient, Vec<GradientStop>, [Vector2; 2]),
+    Gradient(LinearGradient, [Vector2; 2]),
 }
 
 impl Cache {
     pub fn invalidate(&mut self) {
         self.frame = None;
         self.lines.clear();
-        self.band_cache.clear();
+        self.backdrop_brush = None;
+        self.grid_brush = None;
+        self.border_brush = None;
+        self.brush_device = None;
+        self.masks.clear();
+    }
+}
+
+#[derive(Default)]
+struct MaskCache {
+    entries: RefCell<Vec<(MaskKey, ID2D1Geometry)>>,
+}
+
+impl MaskCache {
+    fn clear(&self) {
+        self.entries.borrow_mut().clear();
+    }
+    fn get(&self, key: MaskKey) -> Option<ID2D1Geometry> {
+        self.entries
+            .borrow()
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, geometry)| geometry.clone())
+    }
+
+    fn insert(&self, key: MaskKey, geometry: ID2D1Geometry) {
+        let mut entries = self.entries.borrow_mut();
+        if entries.len() >= 8 {
+            entries.remove(0);
+        }
+        entries.push((key, geometry));
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct MaskKey {
+    left: u32,
+    right: u32,
+    height: u32,
+    radius: u32,
+    device: usize,
+}
+
+struct ActiveClip {
+    context: ID2D1DeviceContext,
+    parameters: D2D1_LAYER_PARAMETERS1,
+}
+
+fn begin_rounded_clip(
+    draw: &DrawingSession<'_>,
+    left: f32,
+    right: f32,
+    height: f32,
+    radius: f32,
+    masks: &MaskCache,
+) -> Option<ActiveClip> {
+    let result = (|| -> windows_core::Result<(ID2D1DeviceContext, ID2D1Geometry)> {
+        let context: ID2D1DeviceContext = draw.to_interface()?;
+        let key = MaskKey {
+            left: left.to_bits(),
+            right: right.to_bits(),
+            height: height.to_bits(),
+            radius: radius.to_bits(),
+            device: windows_core::Interface::as_raw(&context) as usize,
+        };
+        if let Some(geometry) = masks.get(key) {
+            return Ok((context, geometry));
+        }
+        let mut factory = None;
+        unsafe { context.GetFactory(&mut factory) };
+        let factory = factory.ok_or_else(windows_core::Error::empty)?;
+        let geometry = unsafe {
+            factory.CreateRoundedRectangleGeometry(&D2D1_ROUNDED_RECT {
+                rect: D2D_RECT_F {
+                    left,
+                    top: 0.0,
+                    right,
+                    bottom: height,
+                },
+                radiusX: radius,
+                radiusY: radius,
+            })?
+        };
+        let geometry: ID2D1Geometry = geometry.cast()?;
+        masks.insert(key, geometry.clone());
+        Ok((context, geometry))
+    })();
+
+    let (context, geometry) = match result {
+        Ok(found) => found,
+        Err(error) => {
+            tracing::warn!(%error, "line_chart: failed to create clipping layer");
+            return None;
+        }
+    };
+    let parameters = D2D1_LAYER_PARAMETERS1 {
+        contentBounds: D2D_RECT_F {
+            left,
+            top: 0.0,
+            right,
+            bottom: height,
+        },
+        geometricMask: ManuallyDrop::new(Some(geometry)),
+        maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+        maskTransform: Matrix3x2::identity(),
+        opacity: 1.0,
+        opacityBrush: ManuallyDrop::new(None),
+        layerOptions: D2D1_LAYER_OPTIONS1_NONE,
+    };
+    unsafe { context.PushLayer(&parameters, None) };
+    Some(ActiveClip {
+        context,
+        parameters,
+    })
+}
+
+fn end_rounded_clip(clip: Option<ActiveClip>) {
+    if let Some(mut clip) = clip {
+        unsafe {
+            clip.context.PopLayer();
+            ManuallyDrop::drop(&mut clip.parameters.geometricMask);
+        }
     }
 }
 
@@ -94,9 +229,11 @@ pub(super) fn render(
     }
 
     match options.corner_radius.filter(|radius| *radius > 0.0) {
-        Some(radius) => clipped(draw, width, height, radius, || {
-            content(draw, device, metrics, series, options, end, cache)
-        }),
+        Some(radius) => {
+            let clip = begin_rounded_clip(draw, 0.0, width, height, radius, &cache.masks);
+            content(draw, device, metrics, series, options, end, cache);
+            end_rounded_clip(clip);
+        }
         None => content(draw, device, metrics, series, options, end, cache),
     }
 }
@@ -183,9 +320,19 @@ fn content(
 ) {
     let Metrics { width, height, .. } = metrics;
     let pixel = Pixel::of(metrics);
+    let device_id = device.d2d_device().as_raw() as usize;
 
-    if let Some(background) = options.background {
-        draw_backdrop(draw, width, height, background);
+    if cache.brush_device != Some(device_id) {
+        cache.backdrop_brush = None;
+        cache.grid_brush = None;
+        cache.border_brush = None;
+        cache.brush_device = Some(device_id);
+    }
+
+    if let Some(background) = options.background
+        && let Some(brush) = cached_solid_brush(draw, &mut cache.backdrop_brush, background)
+    {
+        draw.fill_rect(&Rect::from_xywh(0.0, 0.0, width, height), brush);
     }
 
     let frame = Frame::of_in(
@@ -195,18 +342,16 @@ fn content(
         end,
         cache.x_range,
     );
-    if let (Some(grid), Some(frame)) = (&options.grid, &frame) {
-        match draw.create_solid_brush(grid.color) {
-            Ok(brush) => draw_grid(draw, &brush, grid, frame, pixel),
-            Err(e) => tracing::warn!(error = %e, "line_chart: failed to create grid brush"),
-        }
+    if let (Some(grid), Some(frame)) = (&options.grid, &frame)
+        && let Some(brush) = cached_solid_brush(draw, &mut cache.grid_brush, grid.color)
+    {
+        draw_grid(draw, brush, grid, frame, pixel);
     }
 
-    if let Some(border) = options.border {
-        match draw.create_solid_brush(border) {
-            Ok(brush) => draw_border(draw, &brush, pixel, options.corner_radius),
-            Err(e) => tracing::warn!(error = %e, "line_chart: failed to create border brush"),
-        }
+    if let Some(border) = options.border
+        && let Some(brush) = cached_solid_brush(draw, &mut cache.border_brush, border)
+    {
+        draw_border(draw, brush, pixel, options.corner_radius);
     }
 
     let Some(frame) = frame else {
@@ -214,178 +359,59 @@ fn content(
         return;
     };
 
-    let device_id = device.d2d_device().as_raw() as usize;
-    let valid = cache.stroke_gradients == cache.built_stroke_gradients
-        && cache.gradient_axes == cache.built_axes
-        && cache.gradients == cache.built_gradients
-        && cache.device == Some(device_id)
-        && cache.metrics == Some(metrics)
-        && cache.frame.is_some_and(|old| {
-            old.to - old.from == frame.to - frame.from
-                && old.min_v == frame.min_v
-                && old.max_v == frame.max_v
-        });
-    if !valid {
-        cache.invalidate();
-        let to_screen = |t, v| Vector2 {
-            x: frame.x(t, width),
-            y: frame.y(v, height),
-        };
-        let build = || -> CanvasResult<Vec<_>> {
-            series
-                .iter()
-                .enumerate()
-                .filter(|(_, s)| s.points.len() >= 2)
-                .map(|(index, s)| {
-                    let path = build_path(device, s, &to_screen, height, false)?;
-                    let brush = draw.create_solid_brush(s.color)?;
-                    let style = match cache.strokes.get(index).copied().unwrap_or_default() {
-                        LineStroke::Solid => None,
-                        pattern => Some(device.create_stroke_style(
-                            &StrokeStyleBuilder::default().dash_style(
-                                if pattern == LineStroke::Dash {
-                                    DashStyle::Dash
-                                } else {
-                                    DashStyle::Dot
-                                },
-                            ),
-                        )?),
-                    };
-                    let fill_paint =
-                        if let Some(stops) = cache.gradients.get(index).and_then(Option::as_ref) {
-                            let axis = cache
-                                .gradient_axes
-                                .get(index)
-                                .copied()
-                                .flatten()
-                                .unwrap_or([(0.0, 0.0), (0.0, 1.0)])
-                                .map(|(x, y)| Vector2 {
-                                    x: x * width,
-                                    y: y * height,
-                                });
-                            Some(FillPaint::Gradient(
-                                draw.create_linear_gradient(axis[0], axis[1], stops)?,
-                                stops.clone(),
-                                axis,
-                            ))
-                        } else {
-                            s.fill
-                                .map(|color| draw.create_solid_brush(color).map(FillPaint::Solid))
-                                .transpose()?
-                        };
-                    let fill = fill_paint
-                        .map(|paint| {
-                            build_path(device, s, &to_screen, height, true)
-                                .map(|path| (path, paint))
-                        })
-                        .transpose()?;
-                    let stroke_gradient = cache
-                        .stroke_gradients
-                        .get(index)
-                        .and_then(Option::as_ref)
-                        .map(|(axis, stops)| {
-                            let axis = axis.map(|(x, y)| Vector2 {
-                                x: x * width,
-                                y: y * height,
-                            });
-                            draw.create_linear_gradient(axis[0], axis[1], stops)
-                                .map(|brush| FillPaint::Gradient(brush, stops.clone(), axis))
-                        })
-                        .transpose()?;
-                    Ok(CachedLine {
-                        stroke_gradient,
-                        index,
-                        path,
-                        brush,
-                        style,
-                        fill,
-                    })
-                })
-                .collect()
-        };
-        match build() {
-            Ok(lines) => {
-                cache.path_builds += lines
-                    .iter()
-                    .map(|line| 1 + u64::from(line.fill.is_some()))
-                    .sum::<u64>();
-                cache.lines = lines;
-                cache.built_gradients = cache.gradients.clone();
-                cache.built_axes = cache.gradient_axes.clone();
-                cache.built_stroke_gradients = cache.stroke_gradients.clone();
-                cache.frame = Some(frame);
-                cache.metrics = Some(metrics);
-                cache.device = Some(device_id);
-                cache.builds += 1;
-            }
-            Err(error) => {
-                tracing::warn!(%error, "chart: failed to cache geometry");
-                return;
-            }
-        }
+    if !ensure_lines(draw, device, series, metrics, frame, cache) {
+        return;
     }
-    let anchor = cache.frame.unwrap_or(frame);
-    let shift = ((anchor.from - frame.from) / (frame.to - frame.from)) as f32 * width;
-    let transform = Matrix3x2::translation(shift, 0.0) * draw.transform();
+
+    let series_clips = &cache.series_clips;
+    let stroke_widths = &cache.stroke_widths;
+    let masks = &cache.masks;
     let has_bands = !cache.bands.layers.is_empty();
-    let stroke = |line: &CachedLine| {
-        let stroke_width = cache
-            .stroke_widths
+    let span = frame.to - frame.from;
+
+    let paint_line = |line: &CachedLine, fill: bool, outline: bool| {
+        let shift = ((line.built_from - frame.from) / span) as f32 * width;
+        let transform = Matrix3x2::translation(shift, 0.0) * draw.transform();
+        let stroke_width = stroke_widths
             .get(line.index)
             .copied()
             .flatten()
             .unwrap_or(LINE_WIDTH);
-        match &line.stroke_gradient {
-            Some(FillPaint::Gradient(_, stops, axis)) if shift != 0.0 && axis[0].x != axis[1].x => {
-                let moved = axis.map(|p| Vector2 {
-                    x: p.x - shift,
-                    y: p.y,
-                });
-                match draw.create_linear_gradient(moved[0], moved[1], stops) {
-                    Ok(brush) => stroke_path(draw, line, &brush, stroke_width),
-                    Err(error) => tracing::warn!(%error,"chart: stroke gradient failed"),
-                }
-            }
-            Some(FillPaint::Gradient(brush, ..)) => stroke_path(draw, line, brush, stroke_width),
-            _ => stroke_path(draw, line, &line.brush, stroke_width),
-        }
-    };
-    let paint_line = |line: &CachedLine, fill: bool, outline: bool| {
         let paint = || {
             draw.with_transform(&transform, || {
-                if fill && let Some((path, brush)) = &line.fill {
-                    match brush {
+                if fill && let Some((path, paint)) = &line.fill {
+                    match paint {
                         FillPaint::Solid(brush) => draw.fill_path(path, brush),
-                        FillPaint::Gradient(brush, stops, axis) => {
-                            if shift != 0.0 && axis[0].x != axis[1].x {
-                                // Counteract geometry translation to anchor color to the plot.
-                                let moved = axis.map(|p| Vector2 {
-                                    x: p.x - shift,
-                                    y: p.y,
-                                });
-                                match draw.create_linear_gradient(moved[0], moved[1], stops) {
-                                    Ok(brush) => draw.fill_path(path, &brush),
-                                    Err(error) => {
-                                        tracing::warn!(%error, "chart: gradient brush failed")
-                                    }
-                                }
-                            } else {
-                                draw.fill_path(path, brush);
-                            }
+                        FillPaint::Gradient(brush, axis) => {
+                            let axis = moved_axis(*axis, shift);
+                            set_linear_gradient_axis(brush, axis[0], axis[1]);
+                            draw.fill_path(path, brush);
                         }
                     }
                 }
                 if outline {
-                    stroke(line);
+                    match &line.stroke_gradient {
+                        Some(FillPaint::Gradient(brush, axis)) => {
+                            let axis = moved_axis(*axis, shift);
+                            set_linear_gradient_axis(brush, axis[0], axis[1]);
+                            stroke_path(draw, line, brush, stroke_width);
+                        }
+                        Some(FillPaint::Solid(brush)) => {
+                            stroke_path(draw, line, brush, stroke_width);
+                        }
+                        None => stroke_path(draw, line, &line.brush, stroke_width),
+                    }
                 }
-            })
+            });
         };
-        match cache.series_clips.get(line.index).copied().flatten() {
+        match series_clips.get(line.index).copied().flatten() {
             Some((from, to)) => {
                 let left = frame.x(from, width).clamp(0.0, width);
                 let right = frame.x(to, width).clamp(0.0, width);
                 if right > left {
-                    clipped_rect(draw, left, right, height, 0.0, paint);
+                    let clip = begin_rounded_clip(draw, left, right, height, 0.0, masks);
+                    paint();
+                    end_rounded_clip(clip);
                 }
             }
             None => paint(),
@@ -407,6 +433,400 @@ fn content(
             paint_line(line, false, true);
         }
     }
+}
+
+#[derive(Clone, Copy)]
+struct StylePolicies<'a> {
+    strokes: &'a [LineStroke],
+    gradients: &'a [Option<Vec<GradientStop>>],
+    gradient_axes: &'a [Option<super::model::GradientAxis>],
+    stroke_gradients: &'a [Option<super::model::StrokeGradient>],
+}
+
+struct LineBuild<'a, 'b> {
+    draw: &'a DrawingSession<'b>,
+    device: &'a GpuDevice,
+    frame: Frame,
+    metrics: Metrics,
+}
+
+fn cached_solid_brush<'a>(
+    draw: &DrawingSession<'_>,
+    slot: &'a mut Option<Brush>,
+    color: ColorF,
+) -> Option<&'a Brush> {
+    if let Some(brush) = slot.as_ref() {
+        brush.set_color(color);
+        return slot.as_ref();
+    }
+    match draw.create_solid_brush(color) {
+        Ok(brush) => {
+            *slot = Some(brush);
+            slot.as_ref()
+        }
+        Err(error) => {
+            tracing::warn!(%error, "line_chart: failed to create solid brush");
+            None
+        }
+    }
+}
+
+fn moved_axis(axis: [Vector2; 2], shift: f32) -> [Vector2; 2] {
+    if shift != 0.0 && axis[0].x != axis[1].x {
+        axis.map(|p| Vector2 {
+            x: p.x - shift,
+            y: p.y,
+        })
+    } else {
+        axis
+    }
+}
+
+fn set_linear_gradient_axis(brush: &LinearGradient, start: Vector2, end: Vector2) {
+    unsafe {
+        let raw = windows_core::Interface::as_raw(windows_canvas::Paint::as_raw_brush(brush));
+        if let Some(linear) = super::d2d::ID2D1LinearGradientBrush::from_raw_borrowed(&raw) {
+            linear.SetStartPoint(start);
+            linear.SetEndPoint(end);
+        }
+    }
+}
+
+fn stroke_style_for(device: &GpuDevice, pattern: LineStroke) -> CanvasResult<Option<StrokeStyle>> {
+    match pattern {
+        LineStroke::Solid => Ok(None),
+        LineStroke::Dash | LineStroke::Dot => device
+            .create_stroke_style(&StrokeStyleBuilder::default().dash_style(
+                if pattern == LineStroke::Dash {
+                    DashStyle::Dash
+                } else {
+                    DashStyle::Dot
+                },
+            ))
+            .map(Some),
+    }
+}
+
+fn wants_fill(policies: StylePolicies<'_>, index: usize, s: &Series) -> bool {
+    s.fill.is_some()
+        || policies
+            .gradients
+            .get(index)
+            .and_then(Option::as_ref)
+            .is_some()
+}
+
+fn cull_start(points: &[(u64, f32)], from: f64) -> (usize, Option<f64>) {
+    let start = match points.iter().position(|&(t, _)| (t as f64) >= from) {
+        Some(first_visible) => first_visible.saturating_sub(3),
+        None => points.len().saturating_sub(2),
+    };
+    if start == 0 {
+        return (0, None);
+    }
+    let limit = points[..start]
+        .iter()
+        .map(|p| p.0 as f64)
+        .fold(f64::NEG_INFINITY, f64::max);
+    (start, Some(limit))
+}
+
+fn fill_paint_matches(policies: StylePolicies<'_>, index: usize, paint: &FillPaint) -> bool {
+    if policies
+        .gradients
+        .get(index)
+        .and_then(Option::as_ref)
+        .is_some()
+    {
+        matches!(paint, FillPaint::Gradient(..))
+    } else {
+        matches!(paint, FillPaint::Solid(_))
+    }
+}
+
+fn build_fill_paint(
+    ctx: &LineBuild<'_, '_>,
+    policies: StylePolicies<'_>,
+    index: usize,
+    s: &Series,
+) -> CanvasResult<Option<FillPaint>> {
+    let width = ctx.metrics.width;
+    let height = ctx.metrics.height;
+    if let Some(stops) = policies.gradients.get(index).and_then(Option::as_ref) {
+        let axis = policies
+            .gradient_axes
+            .get(index)
+            .copied()
+            .flatten()
+            .unwrap_or([(0.0, 0.0), (0.0, 1.0)])
+            .map(|(x, y)| Vector2 {
+                x: x * width,
+                y: y * height,
+            });
+        return ctx
+            .draw
+            .create_linear_gradient(axis[0], axis[1], stops)
+            .map(|brush| Some(FillPaint::Gradient(brush, axis)));
+    }
+    s.fill
+        .map(|color| ctx.draw.create_solid_brush(color).map(FillPaint::Solid))
+        .transpose()
+}
+
+fn build_stroke_gradient(
+    ctx: &LineBuild<'_, '_>,
+    policies: StylePolicies<'_>,
+    index: usize,
+) -> CanvasResult<Option<FillPaint>> {
+    policies
+        .stroke_gradients
+        .get(index)
+        .and_then(Option::as_ref)
+        .map(|(axis, stops)| {
+            let axis = axis.map(|(x, y)| Vector2 {
+                x: x * ctx.metrics.width,
+                y: y * ctx.metrics.height,
+            });
+            ctx.draw
+                .create_linear_gradient(axis[0], axis[1], stops)
+                .map(|brush| FillPaint::Gradient(brush, axis))
+        })
+        .transpose()
+}
+
+fn build_line_path(
+    ctx: &LineBuild<'_, '_>,
+    s: &Series,
+    start: usize,
+    scratch: &mut Vec<Vector2>,
+    filled: bool,
+) -> CanvasResult<Path> {
+    build_path(
+        ctx.device,
+        &s.points[start..],
+        s.interpolation,
+        scratch,
+        ctx.frame,
+        ctx.metrics,
+        filled,
+    )
+}
+
+fn create_line(
+    ctx: &LineBuild<'_, '_>,
+    policies: StylePolicies<'_>,
+    index: usize,
+    s: &Series,
+    scratch: &mut Vec<Vector2>,
+) -> CanvasResult<CachedLine> {
+    let (start, cull_limit) = cull_start(&s.points, ctx.frame.from);
+    let path = build_line_path(ctx, s, start, scratch, false)?;
+    let brush = ctx.draw.create_solid_brush(s.color)?;
+    let pattern = policies.strokes.get(index).copied().unwrap_or_default();
+    let style = stroke_style_for(ctx.device, pattern)?;
+    let stroke_gradient = build_stroke_gradient(ctx, policies, index)?;
+    let fill = if wants_fill(policies, index, s) {
+        let fill_path = build_line_path(ctx, s, start, scratch, true)?;
+        build_fill_paint(ctx, policies, index, s)?.map(|paint| (fill_path, paint))
+    } else {
+        None
+    };
+    Ok(CachedLine {
+        index,
+        path,
+        brush,
+        stroke_gradient,
+        style,
+        style_kind: pattern,
+        fill,
+        color: s.color,
+        fill_color: s.fill,
+        points: s.points.clone(),
+        interpolation: s.interpolation,
+        built_from: ctx.frame.from,
+        left_cull_limit: cull_limit,
+    })
+}
+
+fn lines_match_structure(lines: &[CachedLine], series: &[Series]) -> bool {
+    let mut expected = series
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| s.points.len() >= 2);
+    if lines.len() != expected.clone().count() {
+        return false;
+    }
+    lines
+        .iter()
+        .all(|line| expected.next().is_some_and(|(i, _)| line.index == i))
+}
+
+fn ensure_lines(
+    draw: &DrawingSession<'_>,
+    device: &GpuDevice,
+    series: &[Series],
+    metrics: Metrics,
+    frame: Frame,
+    cache: &mut Cache,
+) -> bool {
+    let ctx = LineBuild {
+        draw,
+        device,
+        frame,
+        metrics,
+    };
+    let policies = StylePolicies {
+        strokes: &cache.strokes,
+        gradients: &cache.gradients,
+        gradient_axes: &cache.gradient_axes,
+        stroke_gradients: &cache.stroke_gradients,
+    };
+    let device_id = device.d2d_device().as_raw() as usize;
+    let global_ok = cache.device == Some(device_id)
+        && cache.metrics == Some(metrics)
+        && cache.frame.is_some_and(|old| {
+            old.to - old.from == frame.to - frame.from
+                && old.min_v == frame.min_v
+                && old.max_v == frame.max_v
+        })
+        && cache.built_stroke_gradients == cache.stroke_gradients
+        && cache.built_axes == cache.gradient_axes
+        && cache.built_gradients == cache.gradients
+        && lines_match_structure(&cache.lines, series);
+
+    if global_ok {
+        let mut scratch = std::mem::take(&mut cache.scratch);
+        let mut paths = 0u64;
+        let mut any_built = false;
+        for line in &mut cache.lines {
+            let s = &series[line.index];
+            let pattern = policies
+                .strokes
+                .get(line.index)
+                .copied()
+                .unwrap_or_default();
+            if line.style_kind != pattern {
+                match stroke_style_for(device, pattern) {
+                    Ok(style) => {
+                        line.style = style;
+                        line.style_kind = pattern;
+                    }
+                    Err(error) => {
+                        tracing::warn!(%error, "chart: failed to update stroke style");
+                    }
+                }
+            }
+            let want_fill = wants_fill(policies, line.index, s);
+            let dirty = !super::model::points_equal(&line.points, &s.points)
+                || line.interpolation != s.interpolation
+                || line.left_cull_limit.is_some_and(|limit| frame.from < limit)
+                || line.fill.is_some() != want_fill;
+            if dirty {
+                let (start, cull_limit) = cull_start(&s.points, frame.from);
+                let stroke_path = match build_line_path(&ctx, s, start, &mut scratch, false) {
+                    Ok(path) => path,
+                    Err(error) => {
+                        tracing::warn!(%error, "chart: failed to cache geometry");
+                        cache.scratch = scratch;
+                        return false;
+                    }
+                };
+                let fill_path = if want_fill {
+                    match build_line_path(&ctx, s, start, &mut scratch, true) {
+                        Ok(path) => Some(path),
+                        Err(error) => {
+                            tracing::warn!(%error, "chart: failed to cache geometry");
+                            cache.scratch = scratch;
+                            return false;
+                        }
+                    }
+                } else {
+                    None
+                };
+                paths += 1;
+                let new_fill = if let Some(fill_path) = fill_path {
+                    paths += 1;
+                    let old_paint = line.fill.take().map(|(_, paint)| paint);
+                    let paint = match old_paint
+                        .filter(|paint| fill_paint_matches(policies, line.index, paint))
+                    {
+                        Some(paint) => paint,
+                        None => match build_fill_paint(&ctx, policies, line.index, s) {
+                            Ok(Some(paint)) => paint,
+                            Ok(None) => {
+                                cache.scratch = scratch;
+                                return false;
+                            }
+                            Err(error) => {
+                                tracing::warn!(%error, "chart: failed to cache fill brush");
+                                cache.scratch = scratch;
+                                return false;
+                            }
+                        },
+                    };
+                    Some((fill_path, paint))
+                } else {
+                    None
+                };
+                line.path = stroke_path;
+                line.fill = new_fill;
+                line.points.clear();
+                line.points.extend_from_slice(&s.points);
+                line.interpolation = s.interpolation;
+                line.built_from = frame.from;
+                line.left_cull_limit = cull_limit;
+                any_built = true;
+            }
+            if line.color != s.color {
+                line.brush.set_color(s.color);
+                line.color = s.color;
+            }
+            if line.fill_color != s.fill {
+                if let Some((_, FillPaint::Solid(brush))) = &line.fill
+                    && let Some(color) = s.fill
+                {
+                    brush.set_color(color);
+                }
+                line.fill_color = s.fill;
+            }
+        }
+        cache.scratch = scratch;
+        if any_built {
+            cache.builds += 1;
+            cache.path_builds += paths;
+        }
+        return true;
+    }
+
+    let mut scratch = std::mem::take(&mut cache.scratch);
+    let mut lines = Vec::new();
+    for (index, s) in series.iter().enumerate() {
+        if s.points.len() < 2 {
+            continue;
+        }
+        match create_line(&ctx, policies, index, s, &mut scratch) {
+            Ok(line) => lines.push(line),
+            Err(error) => {
+                tracing::warn!(%error, "chart: failed to cache geometry");
+                cache.scratch = scratch;
+                return false;
+            }
+        }
+    }
+    cache.scratch = scratch;
+    cache.path_builds += lines
+        .iter()
+        .map(|line| 1 + u64::from(line.fill.is_some()))
+        .sum::<u64>();
+    cache.lines = lines;
+    cache.built_gradients = cache.gradients.clone();
+    cache.built_axes = cache.gradient_axes.clone();
+    cache.built_stroke_gradients = cache.stroke_gradients.clone();
+    cache.frame = Some(frame);
+    cache.metrics = Some(metrics);
+    cache.device = Some(device_id);
+    cache.builds += 1;
+    true
 }
 
 fn stroke_path(
@@ -531,22 +951,28 @@ fn draw_grid(
 
 fn build_path(
     device: &GpuDevice,
-    series: &Series,
-    to_screen: &impl Fn(u64, f32) -> Vector2,
-    height: f32,
+    points: &[(u64, f32)],
+    interpolation: Interpolation,
+    screen_points: &mut Vec<Vector2>,
+    frame: Frame,
+    metrics: Metrics,
     filled: bool,
 ) -> CanvasResult<Path> {
-    let screen_points: Vec<Vector2> = series
-        .points
-        .iter()
-        .map(|&(t, v)| to_screen(t, v))
-        .collect();
+    let Metrics { width, height, .. } = metrics;
+    screen_points.clear();
+    screen_points.reserve(points.len());
+    for &(t, v) in points {
+        screen_points.push(Vector2 {
+            x: frame.x(t, width),
+            y: frame.y(v, height),
+        });
+    }
     let mut builder = PathBuilder::new(device)?;
-    for screen_points in screen_points
+    for run in screen_points
         .split(|p| !p.x.is_finite() || !p.y.is_finite())
         .filter(|run| run.len() >= 2)
     {
-        let first = screen_points[0];
+        let first = run[0];
         let mut figure = if filled {
             builder
                 .begin(Vector2 {
@@ -558,11 +984,11 @@ fn build_path(
             builder.begin_hollow(first)
         };
 
-        let last_idx = screen_points.len() - 1;
+        let last_idx = run.len() - 1;
         for i in 0..last_idx {
-            let prev = screen_points[i];
-            let next = screen_points[i + 1];
-            figure = match series.interpolation {
+            let prev = run[i];
+            let next = run[i + 1];
+            figure = match interpolation {
                 Interpolation::Linear => figure.line_to(next),
                 Interpolation::Step => figure
                     .line_to(Vector2 {
@@ -572,22 +998,12 @@ fn build_path(
                     .line_to(next),
                 Interpolation::Monotone if next.x <= prev.x => figure.line_to(next),
                 Interpolation::Monotone => {
-                    let (c1, c2) = monotone_controls(screen_points, i);
+                    let (c1, c2) = monotone_controls(run, i);
                     figure.bezier_to(c1, c2, next)
                 }
                 Interpolation::Smooth => {
-                    // Catmull-Rom through (before, prev, next, after), converted to a cubic
-                    // bezier - control points are derived from the *neighboring* points so
-                    // the tangent is continuous across segment boundaries. A per-segment S-curve
-                    // (fixed control points at this segment's own midpoint) looks smooth in
-                    // isolation but has a slope discontinuity at every sample, which reads as
-                    // jagged/zigzaggy once points are dense relative to how fast the series moves.
-                    let before = if i == 0 { prev } else { screen_points[i - 1] };
-                    let after = if i + 1 == last_idx {
-                        next
-                    } else {
-                        screen_points[i + 2]
-                    };
+                    let before = if i == 0 { prev } else { run[i - 1] };
+                    let after = if i + 1 == last_idx { next } else { run[i + 2] };
                     let c1 = Vector2 {
                         x: prev.x + (next.x - before.x) / 6.0,
                         y: prev.y + (next.y - before.y) / 6.0,
@@ -602,7 +1018,7 @@ fn build_path(
         }
 
         builder = if filled {
-            let last = *screen_points.last().expect("checked len >= 2 above");
+            let last = *run.last().expect("checked len >= 2 above");
             figure
                 .line_to(Vector2 {
                     x: last.x,
@@ -1243,6 +1659,71 @@ mod tests {
             height: 40.0,
             scale,
         })
+    }
+
+    #[test]
+    fn culled_window_keeps_exact_monotone_and_smooth_tangents() {
+        let data: Vec<(u64, f32)> = (0..300u64)
+            .map(|i| {
+                (
+                    1_000 + i * 137 + (i % 5) * 11,
+                    50.0 + ((i * 29 % 71) as f32 - 35.0),
+                )
+            })
+            .collect();
+        let frame = Frame {
+            from: 20_000.0,
+            to: 40_000.0,
+            min_v: 0.0,
+            max_v: 100.0,
+        };
+        let (start, limit) = cull_start(&data, frame.from);
+        assert!(start > 3);
+        let limit = limit.unwrap();
+        assert!(limit < frame.from);
+        for p in &data[..start] {
+            assert!((p.0 as f64) < limit || (p.0 as f64) < frame.from);
+        }
+
+        let project = |p: &(u64, f32)| Vector2 {
+            x: frame.x(p.0, 320.0),
+            y: frame.y(p.1, 100.0),
+        };
+        let full: Vec<Vector2> = data.iter().map(project).collect();
+        let culled: Vec<Vector2> = data[start..].iter().map(project).collect();
+        let smooth_controls = |points: &[Vector2], i: usize| {
+            let prev = points[i];
+            let next = points[i + 1];
+            let last_idx = points.len() - 1;
+            let before = if i == 0 { prev } else { points[i - 1] };
+            let after = if i + 1 == last_idx {
+                next
+            } else {
+                points[i + 2]
+            };
+            (
+                Vector2 {
+                    x: prev.x + (next.x - before.x) / 6.0,
+                    y: prev.y + (next.y - before.y) / 6.0,
+                },
+                Vector2 {
+                    x: next.x - (after.x - prev.x) / 6.0,
+                    y: next.y - (after.y - prev.y) / 6.0,
+                },
+            )
+        };
+        for i in 1..culled.len() - 2 {
+            assert_eq!(
+                monotone_controls(&culled, i),
+                monotone_controls(&full, start + i),
+                "monotone segment {i} differs after cull"
+            );
+            assert_eq!(
+                smooth_controls(&culled, i),
+                smooth_controls(&full, start + i),
+                "smooth segment {i} differs after cull"
+            );
+        }
     }
 
     #[test]

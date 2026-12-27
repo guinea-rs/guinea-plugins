@@ -220,6 +220,51 @@ pub struct ID2D1Layer_Vtbl {
 }
 impl windows_core::RuntimeName for ID2D1Layer {}
 windows_core::imp::define_interface!(
+    ID2D1LinearGradientBrush,
+    ID2D1LinearGradientBrush_Vtbl,
+    0x2cd906ab_12e2_11dc_9fed_001143a055f9
+);
+impl core::ops::Deref for ID2D1LinearGradientBrush {
+    type Target = ID2D1Brush;
+    fn deref(&self) -> &Self::Target {
+        unsafe { core::mem::transmute(self) }
+    }
+}
+windows_core::imp::interface_hierarchy!(
+    ID2D1LinearGradientBrush,
+    windows_core::IUnknown,
+    ID2D1Resource,
+    ID2D1Brush
+);
+impl ID2D1LinearGradientBrush {
+    pub unsafe fn SetStartPoint(&self, startpoint: windows_numerics::Vector2) {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetStartPoint)(
+                windows_core::Interface::as_raw(self),
+                startpoint,
+            );
+        }
+    }
+    pub unsafe fn SetEndPoint(&self, endpoint: windows_numerics::Vector2) {
+        unsafe {
+            (windows_core::Interface::vtable(self).SetEndPoint)(
+                windows_core::Interface::as_raw(self),
+                endpoint,
+            );
+        }
+    }
+}
+#[repr(C)]
+pub struct ID2D1LinearGradientBrush_Vtbl {
+    pub base__: ID2D1Brush_Vtbl,
+    pub SetStartPoint: unsafe extern "system" fn(*mut core::ffi::c_void, windows_numerics::Vector2),
+    pub SetEndPoint: unsafe extern "system" fn(*mut core::ffi::c_void, windows_numerics::Vector2),
+    GetStartPoint: usize,
+    GetEndPoint: usize,
+    GetGradientStopCollection: usize,
+}
+impl windows_core::RuntimeName for ID2D1LinearGradientBrush {}
+windows_core::imp::define_interface!(
     ID2D1RenderTarget,
     ID2D1RenderTarget_Vtbl,
     0x2cd90694_12e2_11dc_9fed_001143a055f9
